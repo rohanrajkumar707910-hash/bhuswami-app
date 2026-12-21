@@ -5,7 +5,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#061029;--card:#0e2152;--line:#27448a;--tx:#eaf0ff;--mut:#9db0dc;--gold:#f0b94b}
 *{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;background:radial-gradient(at 50% -10%,#173a85,var(--bg) 60%) fixed;color:var(--tx);min-height:100vh;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
@@ -15,7 +15,7 @@ main{max-width:1100px;margin:auto;display:grid;gap:16px}h1{font-size:22px}nav{di
 input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:#081a42;color:var(--tx);width:100%}
 button{width:auto;cursor:pointer;background:#1e4bb8;box-shadow:0 4px 0 #0c2260}button:active{transform:translateY(3px);box-shadow:none}button.on{background:var(--gold);color:#1a1200}
 label{color:var(--mut);font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
-#rc{background:#fff;color:#111;padding:24px;max-width:700px}#rc p{margin:14px 0;border-bottom:1px dotted #555}
+
 </style></head><body><main id="app"></main>
 <script>
 // Firebase Console > Project settings > Your apps (Web) paste your config here
@@ -26,10 +26,22 @@ const PROJECTS=['Sun City','Suncity Residential Complex','Sushila Griham Heigh',
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN'), sum=(a,k)=>a.reduce((t,x)=>t+Number(x[k]||0),0);
 let me,project,sec,tab='add',edit=null,D={},charts=[],flt={b:'',n:''};
+const hasBlock=()=>project.id===4;
+const flat=c=>(hasBlock()&&c.block?c.block+'-':'')+(c.flat_no??'');
+const fields=k=>F[k].filter(x=>x[0]!=='block'||hasBlock());
+function xl(name,rows){if(!rows.length)return alert('Nothing to download yet.');const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(14,k.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,project.name+' - '+name+'.xlsx')}
+function xCustomers(){xl('Customers',D.customers.map(c=>({Name:c.name,Phone:c.phone||'',Address:c.address||'',...(hasBlock()?{Block:c.block}:{}),'Flat no':c.flat_no,'Rate per sqft':c.rate,'S.B. area':c.area,'Parking amount':c.parking_amount||0,'Total flat value':c.total_value,'Agreement value':c.agreement_value,'Total received':paid(c),'Total dues':c.total_value-paid(c)})))}
+function xPayments(id){const list=D.payments.filter(p=>!id||p.customer_id==id).map(p=>({p,c:cust(p.customer_id)})).sort((a,b)=>String(a.c.name).localeCompare(String(b.c.name))||a.p.date.localeCompare(b.p.date));
+ const rows=list.map(({p,c})=>({Name:c.name,Flat:flat(c),Date:p.date,'Receipt no':p.id,Amount:p.amount,Mode:p.mode,Bank:p.bank||'','Ref no':p.ref_no||'','Received by':p.receiver}));
+ if(id){const c=cust(id);[['Total flat value',c.total_value],['Previously received',c.opening_received||0],['Total received',paid(c)],['Total dues',c.total_value-paid(c)]].forEach(([k,v])=>rows.push({Name:k,Flat:'',Date:'','Receipt no':'',Amount:v}))}
+ xl(id?'Statement '+String(cust(id).name).replace(/[\\\/?*\[\]:]/g,' '):'Payments person-wise',rows)}
+const stockRows=k=>D.stock.filter(s=>s.type===k).map(s=>Object.fromEntries(F[k].map(x=>[x[1],s[x[0]]??'']).concat(k==='in'?[['Total amount',s.total]]:[])));
+const available=()=>[...new Set(D.stock.map(s=>s.name))].map(n=>{const q=t=>sum(D.stock.filter(s=>s.name===n&&s.type===t),'qty');return{'Item name':n,'Stock in':q('in'),'Stock out':q('out'),Available:bal(n)}});
+const exports_=()=>'<nav>'+(sec==='customers'?btn('Excel: Customers','xCustomers()'):sec==='payments'?btn('Excel: All payments (person-wise)','xPayments()'):btn('Excel: Stock in',"xl('Stock in',stockRows('in'))")+btn('Excel: Stock out',"xl('Stock out',stockRows('out'))")+btn('Excel: Available stock',"xl('Available stock',available())"))+'</nav>';
 const blocks='ABCDEFGH'.split('');
 const F={
 customers:[['name','Name'],['phone','Phone (optional)','tel',0],['address','Address (optional)','text',0],['block','Block',blocks],['flat_no','Flat no'],['rate','Rate per sqft','number'],['area','S.B. area','number'],['parking_amount','Parking amount','number',0],['agreement_value','Agreement value','number'],['opening_received','Previously received','number',0]],
-payments:[['customer_id','Customer (Block-Flat)','cust'],['date','Date','date'],['amount','Amount','number'],['mode','Received through',['Cash','UPI','Cheque','Other']],['bank','Bank name (cheque)','text',0],['ref_no','Cheque / UPI ref no','text',0],['receiver','Received by']],
+payments:[['customer_id','Customer (Block-Flat)','cust'],['date','Date','date'],['amount','Amount','number'],['mode','Received through',['Cash','UPI','Cheque','Bank Transfer','Other']],['bank','Bank name','text',0],['ref_no','Cheque / UPI ref no','text',0],['receiver','Received by']],
 in:[['date','Date','date'],['name','Item name'],['supplier','From'],['category','Category',['Bricks','Stone','Electronic','Plumber','Cement','Steel','Other']],['price','Price','number'],['qty','Quantity','number'],['bhada','Freight','number',0]],
 out:[['date','Date','date'],['name','Item name','item'],['qty','Quantity used','number'],['used_at','Used at']]};
 const kind=()=>sec==='stock'?(tab==='out'?'out':'in'):sec;
@@ -53,7 +65,7 @@ async function load(){
 }
 function field([k,l,t='text',req=1],v){
  const r=req?'required':'';let o;
- if(t==='cust')o=D.customers.map(c=>[c.id,`${c.name} (${c.block}-${c.flat_no})`]);
+ if(t==='cust')o=D.customers.map(c=>[c.id,`${c.name} (${flat(c)})`]);
  else if(t==='item')o=[...new Set(D.stock.map(s=>s.name))].map(n=>[n,`${n} (available: ${bal(n)})`]);
  else if(Array.isArray(t))o=t.map(x=>[x,x]);
  if(!v&&t==='date')v=new Date().toLocaleDateString('en-CA');
@@ -79,29 +91,31 @@ function draw(){
 }
 function entry(){
  const k=kind(),row=edit||{};
- let h=allow(sec,1)?`<form id="f" class="card grid">${F[k].map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
+ let h=allow(sec,1)?`<form id="f" class="card grid">${fields(k).map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
+ h+=exports_();
  const list=sec==='stock'?D.stock.filter(s=>s.type===k):D[sec];
- const act=r=>(allow(sec,1)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Receipt',`receipt(${r.id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
- if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),c.block+'-'+esc(c.flat_no),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
- if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),c.block+'-'+esc(c.flat_no),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
+ const act=r=>(allow(sec,1)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement',`xPayments(${r.customer_id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
+ if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),esc(flat(c)),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
+ if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
  return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
 }
 function dash(){
  if(sec==='stock'){const i=D.stock.filter(s=>s.type==='in'),o=D.stock.filter(s=>s.type==='out');
   return kpis([['Total purchase',rs(sum(i,'total'))],['Freight',rs(sum(i,'bhada'))],['Stock in entries',i.length],['Stock out entries',o.length]])+`<div class="grid">${chart('Category-wise expenses',group(i,x=>x.category,x=>x.total),'doughnut')}${chart('Item balance',Object.fromEntries([...new Set(D.stock.map(s=>s.name))].map(n=>[n,bal(n)])))}${chart('Quantity used by location',group(o,x=>x.used_at+' / '+x.name,x=>x.qty))}</div>`}
- const cs=D.customers.filter(c=>(!flt.b||c.block===flt.b)&&c.name.toLowerCase().includes(flt.n.toLowerCase()));
+ const cs=D.customers.filter(c=>(!hasBlock()||!flt.b||c.block===flt.b)&&c.name.toLowerCase().includes(flt.n.toLowerCase()));
  const val=sum(cs,'total_value'),rec=cs.reduce((t,c)=>t+paid(c),0);
- let h=`<div class="card grid">${field(['fb','Block',blocks,0],flt.b).replace('<select','<select onchange="flt.b=this.value;draw()"')}<label>Customer name<input value="${esc(flt.n)}" onchange="flt.n=this.value;draw()"></label></div>`+kpis([['Customers',cs.length],['Total flat value',rs(val)],['Received',rs(rec)],['Dues',rs(val-rec)]]);
+ let h=`<div class="card grid">${hasBlock()?field(['fb','Block',blocks,0],flt.b).replace('<select','<select onchange="flt.b=this.value;draw()"'):''}<label>Customer name<input value="${esc(flt.n)}" onchange="flt.n=this.value;draw()"></label></div>`+kpis([['Customers',cs.length],['Total flat value',rs(val)],['Received',rs(rec)],['Dues',rs(val-rec)]]);
  const ids=new Set(cs.map(c=>c.id)),ps=D.payments.filter(p=>ids.has(p.customer_id));
- return h+`<div class="grid">${chart('Received vs dues',{Received:rec,Dues:val-rec},'doughnut')}${sec==='customers'?chart('Block-wise value',group(cs,c=>c.block,c=>c.total_value))+chart('Block-wise dues',group(cs,c=>c.block,c=>c.total_value-paid(c))):chart('Month-wise collection',group([...ps].sort((a,b)=>a.date.localeCompare(b.date)),p=>p.date.slice(0,7),p=>p.amount))+chart('Payment mode',group(ps,p=>p.mode,p=>p.amount),'pie')}</div>`;
+ if(sec==='payments')h+=kpis([['Cash total',rs(sum(ps.filter(p=>p.mode==='Cash'),'amount'))],['UPI, Cheque, Bank, Other total',rs(sum(ps.filter(p=>p.mode!=='Cash'),'amount'))]]);
+ return h+`<div class="grid">${chart('Received vs dues',{Received:rec,Dues:val-rec},'doughnut')}${sec==='customers'?chart(hasBlock()?'Block-wise value':'Flat-wise value',group(cs,c=>hasBlock()?c.block:c.flat_no,c=>c.total_value))+chart(hasBlock()?'Block-wise dues':'Flat-wise dues',group(cs,c=>hasBlock()?c.block:c.flat_no,c=>c.total_value-paid(c))):monthly('Cash: month-wise',ps.filter(p=>p.mode==='Cash'))+monthly('UPI, Cheque, Bank, Other: month-wise',ps.filter(p=>p.mode!=='Cash'))+chart('UPI, Cheque, Bank, Other: by mode',group(ps.filter(p=>p.mode!=='Cash'),p=>p.mode,p=>p.amount),'pie')}</div>`;
 }
+const monthly=(t,a)=>chart(t,group([...a].sort((x,y)=>x.date.localeCompare(y.date)),p=>p.date.slice(0,7),p=>p.amount));
 async function save(e){
  e.preventDefault();const k=kind(),v=Object.fromEntries(new FormData(e.target));
  F[k].forEach(([n,,t])=>{if(t==='number')v[n]=Number(v[n]||0)});
  v.project_id=project.id;if(sec==='stock')v.type=k;
  if(k==='out'){const have=bal(v.name)+(edit&&edit.name===v.name?Number(edit.qty):0);if(v.qty>have)return alert('Only '+have+' left in stock.')}
- if(k==='payments'&&v.mode==='Cash'&&v.amount>=20000&&!confirm('Warning: the Income-tax Act prohibits accepting ₹20,000 or more in cash for property. The penalty can equal the amount. Do you still want to record it?'))return;
- if(k==='customers'){v.total_value=v.rate*v.area+v.parking_amount;if(D.customers.some(c=>c.id!==edit?.id&&c.block===v.block&&c.flat_no===v.flat_no))return alert('This flat is already assigned to a customer.')}
+ if(k==='customers'){v.total_value=v.rate*v.area+v.parking_amount;if(D.customers.some(c=>c.id!==edit?.id&&(!hasBlock()||c.block===v.block)&&c.flat_no===v.flat_no))return alert('This flat is already assigned to a customer.')}
  if(k==='payments')v.customer_id=Number(v.customer_id);
  if(sec==='stock')v.total=(v.price||0)*v.qty+(v.bhada||0);
  const isNew=!edit;let id=edit?.id;
@@ -111,15 +125,6 @@ async function save(e){
   else await db.collection(sec).doc(String(id)).update(v);
  }catch(x){return alert(x.message)}
  edit=null;await load();draw();
- if(k==='payments'&&isNew)receipt(id);
-}
-function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
- const w=n=>n<20?a[n]:n<100?t[n/10|0]+' '+a[n%10]:n<1000?a[n/100|0]+' Hundred '+w(n%100):n<1e5?w(n/1000|0)+' Thousand '+w(n%1000):n<1e7?w(n/1e5|0)+' Lakh '+w(n%1e5):w(n/1e7|0)+' Crore '+w(n%1e7);return w(Math.floor(n)).replace(/\s+/g,' ').trim()}
-function receipt(id){
- const p=D.payments.find(x=>x.id===id),c=cust(p.customer_id),ps=Math.round(p.amount%1*100);
- $('#app').innerHTML=`<nav>${btn('Back','draw()')}${btn('Print','window.print()')}${btn('Download PDF',`html2pdf().set({filename:'receipt-${id}.pdf',margin:8,jsPDF:{orientation:'landscape'}}).from($('#rc')).save()`)}</nav>
- <style>@media print{nav{display:none}body{background:#fff}}</style><div id="rc"><h2 style="color:#b3202a">BHUSWAMI BUILDCON PVT. LTD</h2><small>CIN: U70100BR2013PTC020597 | GSTIN: 10AAFCB5544E1Z8<br>Dubey Gharana Apartment, 1st Floor, Flat No. 103, 127, Shaheed Road, Gaya, Bihar 823001<br>0631-2950591, +91 9262275100</small><h3 style="text-align:center">Money Receipt</h3>
- <p>No. ${p.id} &nbsp; Date: ${p.date.split('-').reverse().join('/')}</p><p>Received with thanks from Mr./Mrs. <b>${esc(c.name)}</b></p><p>Project: ${esc(project.name)}, Block ${c.block}, Flat ${esc(c.flat_no)}</p><p>A sum of Rupees ${words(p.amount)}${ps?' and '+words(ps)+' Paise':''} only</p><p>By ${p.mode} ${esc(p.bank)} ${esc(p.ref_no)}</p><h2>${rs(p.amount)}/-</h2><div style="text-align:right;margin-top:40px">${esc(p.receiver)}<br>Signature</div></div>`;
 }
 async function users(){
  const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
