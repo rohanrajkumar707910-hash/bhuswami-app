@@ -33,8 +33,8 @@ const flat=c=>(hasBlock()&&c.block?c.block+'-':'')+(c.flat_no??'');
 const fields=k=>F[k].filter(x=>x[0]!=='block'||hasBlock());
 let asPdf=false;
 const pdf=f=>{asPdf=true;try{f()}finally{asPdf=false}};
-function pdfFile(name,rows){const d=new jspdf.jsPDF({orientation:'landscape'}),h=Object.keys(rows[0]);d.setFontSize(13);d.text('Bhuswami Buildcon Pvt. Ltd.',14,12);d.setFontSize(10);d.text(project.name+' - '+name+' ('+new Date().toLocaleDateString('en-IN')+')',14,18);d.autoTable({startY:22,head:[h],body:rows.map(r=>h.map(k=>String(r[k]??''))),styles:{fontSize:8}});d.save(project.name+' - '+name+'.pdf')}
-function xl(name,rows){if(!rows.length)return alert('Nothing to download yet.');if(asPdf)return pdfFile(name,rows);const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(14,k.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,project.name+' - '+name+'.xlsx')}
+function pdfFile(name,rows){const d=new jspdf.jsPDF({orientation:'landscape'}),h=Object.keys(rows[0]);d.setFontSize(13);d.text('Bhuswami Buildcon Pvt. Ltd.',14,12);d.setFontSize(10);d.text((project?project.name:'All projects')+' - '+name+' ('+new Date().toLocaleDateString('en-IN')+')',14,18);d.autoTable({startY:22,head:[h],body:rows.map(r=>h.map(k=>String(r[k]??''))),styles:{fontSize:8}});d.save((project?project.name:'All projects')+' - '+name+'.pdf')}
+function xl(name,rows){if(!rows.length)return alert('Nothing to download yet.');if(asPdf)return pdfFile(name,rows);const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(14,k.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,(project?project.name:'All projects')+' - '+name+'.xlsx')}
 function xCustomers(){xl('Customers',D.customers.map(c=>({Name:c.name,Phone:c.phone||'',Address:c.address||'',...(hasBlock()?{Block:c.block}:{}),'Flat no':c.flat_no,'Rate per sqft':c.rate,'S.B. area':c.area,'Parking amount':c.parking_amount||0,'Total flat value':c.total_value,'Agreement value':c.agreement_value,'Total received':paid(c),'Total dues':c.total_value-paid(c)})))}
 function xPayments(id){const list=D.payments.filter(p=>!id||p.customer_id==id).map(p=>({p,c:cust(p.customer_id)})).sort((a,b)=>String(a.c.name).localeCompare(String(b.c.name))||a.p.date.localeCompare(b.p.date));
  const rows=list.map(({p,c})=>({Name:c.name,Flat:flat(c),Date:p.date,'Receipt no':p.id,Amount:p.amount,Mode:p.mode,Bank:p.bank||'','Ref no':p.ref_no||'','Received by':p.receiver}));
@@ -56,12 +56,25 @@ const cust=id=>D.customers.find(c=>c.id==id)||{};
 const paid=c=>Number(c.opening_received)+sum(D.payments.filter(p=>p.customer_id==c.id),'amount');
 const bal=n=>D.stock.filter(s=>s.name===n).reduce((t,s)=>t+(s.type==='in'?1:-1)*s.qty,0);
 
+let sess,beat,act={s:[],l:[],u:''};
+const now=()=>firebase.firestore.FieldValue.serverTimestamp();
+const who=()=>({uid:auth.currentUser.uid,email:auth.currentUser.email});
+const log=(action,section,detail)=>db.collection('logs').add({...who(),action,section,detail,project:project?project.name:'',time:now()}).catch(e=>console.warn(e));
+const info=o=>Object.entries({...o,...(o.customer_id?{customer:cust(o.customer_id).name}:{})}).filter(([k,v])=>v!==''&&v!=null&&!['id','project_id','customer_id','type'].includes(k)).map(([k,v])=>k+': '+v).join(', ');
+function startSession(){clearInterval(beat);const r=db.collection('sessions').doc();sess=r;r.set({...who(),login:now(),lastSeen:now(),logout:null}).catch(e=>console.warn(e));beat=setInterval(()=>r.update({lastSeen:now()}).catch(()=>{}),60000)}
+const when=t=>t?t.toDate().toLocaleString('en-IN'):'';
+async function activity(){try{const get=async(c,f)=>(await db.collection(c).orderBy(f,'desc').limit(500).get()).docs.map(d=>d.data());act={s:await get('sessions','login'),l:await get('logs','time'),u:''};showActivity()}catch(x){alert(x.message)}}
+const sessionRows=()=>act.s.filter(x=>!act.u||x.email===act.u).map(x=>({User:x.email,Login:when(x.login),'Last active':when(x.lastSeen),Logout:when(x.logout)||'Not logged out','Minutes':x.login&&x.lastSeen?Math.round((x.lastSeen.toMillis()-x.login.toMillis())/60000):0}));
+const logRows=()=>act.l.filter(x=>!act.u||x.email===act.u).map(x=>({Time:when(x.time),User:x.email,Action:x.action,Section:x.section,Project:x.project,Details:x.detail}));
+function showActivity(){project=sec=edit=null;const names=[...new Set([...act.s,...act.l].map(x=>x.email))];
+ const block=(title,fn,rows)=>`<h2>${title}</h2><nav>${btn('Excel',`xl('${title}',${fn}())`)}${btn('PDF',`pdf(()=>xl('${title}',${fn}()))`)}</nav>`+table(rows.length?Object.keys(rows[0]):[],rows.map(r=>Object.values(r).map(esc)));
+ $('#app').innerHTML=`<nav>${btn('Back','draw()')}${btn('Refresh','activity()')}</nav><label>User<select onchange="act.u=this.value;showActivity()"><option value="">All users</option>${names.map(n=>`<option ${n===act.u?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`+block('Login history','sessionRows',sessionRows())+block('Changes','logRows',logRows())}
 async function boot(user){
  if(!user){$('#app').innerHTML=`<form class="card" id="lg" style="max-width:360px;margin:12vh auto;display:grid;gap:12px"><h1>Bhuswami Buildcon Pvt. Ltd.</h1><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button></form>`;
   $('#lg').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).catch(x=>alert(x.message))};return}
  try{me=(await db.collection('users').doc(user.uid).get()).data()}catch(x){return alert(x.message)}
  if(!me){alert('This user has not been given access yet.');return auth.signOut()}
- me.perms=me.perms||{};project=sec=edit=null;D.projects=PROJECTS;draw();
+ me.perms=me.perms||{};startSession();project=sec=edit=null;D.projects=PROJECTS;draw();
 }
 async function load(){
  for(const t of ['customers','payments','stock']){
@@ -84,7 +97,7 @@ function group(a,key,val){const g={};a.forEach(x=>g[key(x)]=(g[key(x)]||0)+Numbe
 function chart(title,g,type='bar'){charts.push([g,type,title]);return `<div class="card">${title}<canvas id="ch${charts.length-1}"></canvas></div>`}
 
 function draw(){
- charts=[];let h=`<h1>Bhuswami Buildcon Pvt. Ltd.</h1><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()'):''}${btn('Logout','out()')}</nav>`;
+ charts=[];let h=`<h1>Bhuswami Buildcon Pvt. Ltd.</h1><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()')+btn('Activity','activity()'):''}${btn('Logout','out()')}</nav>`;
  if(!project)h+=`<div class="grid">${D.projects.map(p=>`<button class="kpi" onclick="pick(${p.id})"><b>${esc(p.name)}</b></button>`).join('')}</div>`;
  else{
   h+=`<h2>${esc(project.name)}</h2><nav>${[['customers','Customers'],['payments',"Customer's Payment"],['stock','Stocks']].filter(s=>allow(s[0])).map(s=>btn(s[1],`open_('${s[0]}')`,sec===s[0])).join('')}</nav>`;
@@ -130,24 +143,25 @@ async function save(e){
    await db.runTransaction(async t=>{const c=await t.get(n);id=(c.exists?c.data().n:0)+1;t.set(n,{n:id});t.set(db.collection(sec).doc(String(id)),{...v,id})})}
   else await db.collection(sec).doc(String(id)).update(v);
  }catch(x){return alert(x.message)}
+ log(isNew?'Added':'Edited',k,isNew?info({...v,id}):'Before: '+info(edit)+' | After: '+info(v));
  edit=null;await load();draw();
 }
 async function users(){
  const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
  $('#app').innerHTML=`<nav>${btn('Back','draw()')}</nav><form class="card grid" id="nu"><input name="email" type="email" placeholder="New user email" required><input name="password" type="password" minlength="8" placeholder="Password (8+)" required><div><button>Create user</button></div></form>`+
- data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b>${esc(u.email)}</b><div>${btn('Delete user',`delUser('${u.id}')`)}</div>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['add','View and add'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
+ data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b data-u="${u.id}">${esc(u.email)}</b><div>${btn('Delete user',`delUser('${u.id}')`)}</div>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['add','View and add'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
  $('#nu').onsubmit=async e=>{e.preventDefault();const {email,password}=Object.fromEntries(new FormData(e.target));
   const tmp=firebase.apps.find(a=>a.name==='tmp')||firebase.initializeApp(CFG,'tmp');
-  try{await tmp.auth().setPersistence('none');const c=await tmp.auth().createUserWithEmailAndPassword(email,password);await db.collection('users').doc(c.user.uid).set({email,role:'user',perms:{}});await tmp.auth().signOut();users()}catch(x){alert(x.message)}};
+  try{await tmp.auth().setPersistence('none');const c=await tmp.auth().createUserWithEmailAndPassword(email,password);await db.collection('users').doc(c.user.uid).set({email,role:'user',perms:{}});await tmp.auth().signOut();log('Added','users',email);users()}catch(x){alert(x.message)}};
 }
-function delUser(id){if(confirm('Delete this user? They will lose all access.'))db.collection('users').doc(id).delete().then(users).catch(x=>alert(x.message))}
-function perm(id,s,v){db.collection('users').doc(id).update({['perms.'+s]:v}).catch(x=>alert(x.message))}
+function delUser(id){if(!confirm('Delete this user? They will lose all access.'))return;const em=document.querySelector(`[data-u="${id}"]`)?.textContent||id;db.collection('users').doc(id).delete().then(()=>{log('Deleted','users',em);users()}).catch(x=>alert(x.message))}
+function perm(id,s,v){db.collection('users').doc(id).update({['perms.'+s]:v}).then(()=>log('Edited','users',(document.querySelector(`[data-u="${id}"]`)?.textContent||id)+' '+s+': '+(v||'no access'))).catch(x=>alert(x.message))}
 const go=()=>{project=sec=edit=null;draw()};
 async function pick(id){project=D.projects.find(p=>p.id===id);flt={b:'',n:''};await load();draw()}
 function open_(s){sec=s;tab='add';edit=null;draw()}
 function tb(t){tab=t;edit=null;draw()}
 function ed(id){edit=D[sec].find(x=>x.id===id);draw();scrollTo(0,0)}
-async function del(id){if(!confirm('Delete this entry?'))return;await db.collection(sec).doc(String(id)).delete().catch(x=>alert(x.message));await load();draw()}
-async function out(){await auth.signOut();location.reload()}
+async function del(id){if(!confirm('Delete this entry?'))return;const old=D[sec].find(x=>x.id===id);try{await db.collection(sec).doc(String(id)).delete();log('Deleted',sec,info(old))}catch(x){alert(x.message)}await load();draw()}
+async function out(){clearInterval(beat);if(sess)await sess.update({lastSeen:now(),logout:now()}).catch(()=>{});await auth.signOut();location.reload()}
 auth.onAuthStateChanged(boot);
 </script></body></html>
