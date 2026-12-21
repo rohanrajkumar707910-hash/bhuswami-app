@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bhuswami Buildcon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#071633">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#061029;--card:#0e2152;--line:#27448a;--tx:#eaf0ff;--mut:#9db0dc;--gold:#f0b94b}
+*{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;background:radial-gradient(at 50% -10%,#173a85,var(--bg) 60%) fixed;color:var(--tx);min-height:100vh;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
+main{max-width:1100px;margin:auto;display:grid;gap:16px}h1{font-size:22px}nav{display:flex;gap:8px;flex-wrap:wrap}
+.card,.kpi{background:linear-gradient(145deg,#132c69,var(--card));border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 0 #030a1d,0 18px 30px #0008;min-width:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.kpi{transition:transform .2s}.kpi:hover{transform:perspective(600px) rotateX(8deg) translateY(-4px)}.kpi b{display:block;font-size:22px;color:var(--gold)}
+input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:#081a42;color:var(--tx);width:100%}
+button{width:auto;cursor:pointer;background:#1e4bb8;box-shadow:0 4px 0 #0c2260}button:active{transform:translateY(3px);box-shadow:none}button.on{background:var(--gold);color:#1a1200}
+label{color:var(--mut);font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+#rc{background:#fff;color:#111;padding:24px;max-width:700px}#rc p{margin:14px 0;border-bottom:1px dotted #555}
+</style></head><body><main id="app"></main>
+<script>
+// Firebase Console > Project settings > Your apps (Web) paste your config here
+const CFG={apiKey:'AIzaSyA57QJEbp4HeIiVMoq478bPy2YdZj-YVZs',authDomain:'bhuswami-buildcon.firebaseapp.com',projectId:'bhuswami-buildcon',appId:'1:790777884758:web:28f76941250fac6044cbf7'};
+firebase.initializeApp(CFG);
+const auth=firebase.auth(), db=firebase.firestore(), $=s=>document.querySelector(s);
+const PROJECTS=['Sun City','Suncity Residential Complex','Sushila Griham Heigh','T. S Suncity Complex'].map((name,i)=>({id:i+1,name}));
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN'), sum=(a,k)=>a.reduce((t,x)=>t+Number(x[k]||0),0);
+let me,project,sec,tab='add',edit=null,D={},charts=[],flt={b:'',n:''};
+const blocks='ABCDEFGH'.split('');
+const F={
+customers:[['name','Name'],['phone','Phone (optional)','tel',0],['address','Address (optional)','text',0],['block','Block',blocks],['flat_no','Flat no'],['rate','Rate per sqft','number'],['area','S.B. area','number'],['parking_amount','Parking amount','number',0],['agreement_value','Agreement value','number'],['opening_received','Previously received','number',0]],
+payments:[['customer_id','Customer (Block-Flat)','cust'],['date','Date','date'],['amount','Amount','number'],['mode','Received through',['Cash','UPI','Cheque','Other']],['bank','Bank name (cheque)','text',0],['ref_no','Cheque / UPI ref no','text',0],['receiver','Received by']],
+in:[['date','Date','date'],['name','Item name'],['supplier','From'],['category','Category',['Bricks','Stone','Electronic','Plumber','Cement','Steel','Other']],['price','Price','number'],['qty','Quantity','number'],['bhada','Freight','number',0]],
+out:[['date','Date','date'],['name','Item name','item'],['qty','Quantity used','number'],['used_at','Used at']]};
+const kind=()=>sec==='stock'?(tab==='out'?'out':'in'):sec;
+const allow=(s,w)=>me.role==='admin'||me.perms[s]==='edit'||(!w&&me.perms[s]==='view');
+const cust=id=>D.customers.find(c=>c.id==id)||{};
+const paid=c=>Number(c.opening_received)+sum(D.payments.filter(p=>p.customer_id==c.id),'amount');
+const bal=n=>D.stock.filter(s=>s.name===n).reduce((t,s)=>t+(s.type==='in'?1:-1)*s.qty,0);
+
+async function boot(user){
+ if(!user){$('#app').innerHTML=`<form class="card" id="lg" style="max-width:360px;margin:12vh auto;display:grid;gap:12px"><h1>Bhuswami Buildcon Pvt. Ltd.</h1><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button></form>`;
+  $('#lg').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).catch(x=>alert(x.message))};return}
+ try{me=(await db.collection('users').doc(user.uid).get()).data()}catch(x){return alert(x.message)}
+ if(!me){alert('This user has not been given access yet.');return auth.signOut()}
+ me.perms=me.perms||{};project=sec=edit=null;D.projects=PROJECTS;draw();
+}
+async function load(){
+ for(const t of ['customers','payments','stock']){
+  const need=t==='stock'?allow('stock'):allow('customers')||allow('payments');
+  D[t]=need?(await db.collection(t).where('project_id','==',project.id).get()).docs.map(d=>d.data()).sort((a,b)=>a.id-b.id):[];
+ }
+}
+function field([k,l,t='text',req=1],v){
+ const r=req?'required':'';let o;
+ if(t==='cust')o=D.customers.map(c=>[c.id,`${c.name} (${c.block}-${c.flat_no})`]);
+ else if(t==='item')o=[...new Set(D.stock.map(s=>s.name))].map(n=>[n,`${n} (available: ${bal(n)})`]);
+ else if(Array.isArray(t))o=t.map(x=>[x,x]);
+ if(!v&&t==='date')v=new Date().toLocaleDateString('en-CA');
+ return `<label>${l}${o?`<select name="${k}" ${r}><option value="">Select</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" step="any" ${t==='number'?'min="0"':''} value="${esc(v)}" ${r}>`}</label>`;
+}
+const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||'<tr><td>No entries yet.</td></tr>'}</table></div>`;
+const btn=(t,f,on)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
+const kpis=a=>`<div class="grid">${a.map(([l,v])=>`<div class="kpi">${l}<b>${v}</b></div>`).join('')}</div>`;
+function group(a,key,val){const g={};a.forEach(x=>g[key(x)]=(g[key(x)]||0)+Number(val(x)));return g}
+function chart(title,g,type='bar'){charts.push([g,type,title]);return `<div class="card">${title}<canvas id="ch${charts.length-1}"></canvas></div>`}
+
+function draw(){
+ charts=[];let h=`<h1>Bhuswami Buildcon Pvt. Ltd.</h1><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()'):''}${btn('Logout','out()')}</nav>`;
+ if(!project)h+=`<div class="grid">${D.projects.map(p=>`<button class="kpi" onclick="pick(${p.id})"><b>${esc(p.name)}</b></button>`).join('')}</div>`;
+ else{
+  h+=`<h2>${esc(project.name)}</h2><nav>${[['customers','Customers'],['payments',"Customer's Payment"],['stock','Stocks']].filter(s=>allow(s[0])).map(s=>btn(s[1],`open_('${s[0]}')`,sec===s[0])).join('')}</nav>`;
+  if(sec){const tabs=sec==='stock'?[['add','Stock in'],['out','Stock out'],['dash','Dashboard']]:[['add','Add'],['dash','Dashboard']];
+   h+=`<nav>${tabs.map(t=>btn(t[1],`tb('${t[0]}')`,tab===t[0])).join('')}</nav>`+(tab==='dash'?dash():entry())}
+ }
+ $('#app').innerHTML=h;
+ charts.forEach(([g,type],i)=>new Chart($('#ch'+i),{type,data:{labels:Object.keys(g),datasets:[{data:Object.values(g),backgroundColor:['#f0b94b','#4d82f0','#4fd1c5','#e8718d','#a78bfa','#86c96b','#94a3b8','#fb923c']}]},options:{color:'#eaf0ff',plugins:{legend:{display:type!=='bar'}}}}));
+ const f=$('#f');if(f)f.onsubmit=save;
+}
+function entry(){
+ const k=kind(),row=edit||{};
+ let h=allow(sec,1)?`<form id="f" class="card grid">${F[k].map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
+ const list=sec==='stock'?D.stock.filter(s=>s.type===k):D[sec];
+ const act=r=>(allow(sec,1)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Receipt',`receipt(${r.id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
+ if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),c.block+'-'+esc(c.flat_no),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
+ if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),c.block+'-'+esc(c.flat_no),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
+ return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
+}
+function dash(){
+ if(sec==='stock'){const i=D.stock.filter(s=>s.type==='in'),o=D.stock.filter(s=>s.type==='out');
+  return kpis([['Total purchase',rs(sum(i,'total'))],['Freight',rs(sum(i,'bhada'))],['Stock in entries',i.length],['Stock out entries',o.length]])+`<div class="grid">${chart('Category-wise expenses',group(i,x=>x.category,x=>x.total),'doughnut')}${chart('Item balance',Object.fromEntries([...new Set(D.stock.map(s=>s.name))].map(n=>[n,bal(n)])))}${chart('Quantity used by location',group(o,x=>x.used_at+' / '+x.name,x=>x.qty))}</div>`}
+ const cs=D.customers.filter(c=>(!flt.b||c.block===flt.b)&&c.name.toLowerCase().includes(flt.n.toLowerCase()));
+ const val=sum(cs,'total_value'),rec=cs.reduce((t,c)=>t+paid(c),0);
+ let h=`<div class="card grid">${field(['fb','Block',blocks,0],flt.b).replace('<select','<select onchange="flt.b=this.value;draw()"')}<label>Customer name<input value="${esc(flt.n)}" onchange="flt.n=this.value;draw()"></label></div>`+kpis([['Customers',cs.length],['Total flat value',rs(val)],['Received',rs(rec)],['Dues',rs(val-rec)]]);
+ const ids=new Set(cs.map(c=>c.id)),ps=D.payments.filter(p=>ids.has(p.customer_id));
+ return h+`<div class="grid">${chart('Received vs dues',{Received:rec,Dues:val-rec},'doughnut')}${sec==='customers'?chart('Block-wise value',group(cs,c=>c.block,c=>c.total_value))+chart('Block-wise dues',group(cs,c=>c.block,c=>c.total_value-paid(c))):chart('Month-wise collection',group([...ps].sort((a,b)=>a.date.localeCompare(b.date)),p=>p.date.slice(0,7),p=>p.amount))+chart('Payment mode',group(ps,p=>p.mode,p=>p.amount),'pie')}</div>`;
+}
+async function save(e){
+ e.preventDefault();const k=kind(),v=Object.fromEntries(new FormData(e.target));
+ F[k].forEach(([n,,t])=>{if(t==='number')v[n]=Number(v[n]||0)});
+ v.project_id=project.id;if(sec==='stock')v.type=k;
+ if(k==='out'){const have=bal(v.name)+(edit&&edit.name===v.name?Number(edit.qty):0);if(v.qty>have)return alert('Only '+have+' left in stock.')}
+ if(k==='payments'&&v.mode==='Cash'&&v.amount>=20000&&!confirm('Warning: the Income-tax Act prohibits accepting ₹20,000 or more in cash for property. The penalty can equal the amount. Do you still want to record it?'))return;
+ if(k==='customers'){v.total_value=v.rate*v.area+v.parking_amount;if(D.customers.some(c=>c.id!==edit?.id&&c.block===v.block&&c.flat_no===v.flat_no))return alert('This flat is already assigned to a customer.')}
+ if(k==='payments')v.customer_id=Number(v.customer_id);
+ if(sec==='stock')v.total=(v.price||0)*v.qty+(v.bhada||0);
+ const isNew=!edit;let id=edit?.id;
+ try{
+  if(isNew){const n=db.collection('counters').doc(sec);
+   await db.runTransaction(async t=>{const c=await t.get(n);id=(c.exists?c.data().n:0)+1;t.set(n,{n:id});t.set(db.collection(sec).doc(String(id)),{...v,id})})}
+  else await db.collection(sec).doc(String(id)).update(v);
+ }catch(x){return alert(x.message)}
+ edit=null;await load();draw();
+ if(k==='payments'&&isNew)receipt(id);
+}
+function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const w=n=>n<20?a[n]:n<100?t[n/10|0]+' '+a[n%10]:n<1000?a[n/100|0]+' Hundred '+w(n%100):n<1e5?w(n/1000|0)+' Thousand '+w(n%1000):n<1e7?w(n/1e5|0)+' Lakh '+w(n%1e5):w(n/1e7|0)+' Crore '+w(n%1e7);return w(Math.floor(n)).replace(/\s+/g,' ').trim()}
+function receipt(id){
+ const p=D.payments.find(x=>x.id===id),c=cust(p.customer_id),ps=Math.round(p.amount%1*100);
+ $('#app').innerHTML=`<nav>${btn('Back','draw()')}${btn('Print','window.print()')}${btn('Download PDF',`html2pdf().set({filename:'receipt-${id}.pdf',margin:8,jsPDF:{orientation:'landscape'}}).from($('#rc')).save()`)}</nav>
+ <style>@media print{nav{display:none}body{background:#fff}}</style><div id="rc"><h2 style="color:#b3202a">BHUSWAMI BUILDCON PVT. LTD</h2><small>CIN: U70100BR2013PTC020597 | GSTIN: 10AAFCB5544E1Z8<br>Dubey Gharana Apartment, 1st Floor, Flat No. 103, 127, Shaheed Road, Gaya, Bihar 823001<br>0631-2950591, +91 9262275100</small><h3 style="text-align:center">Money Receipt</h3>
+ <p>No. ${p.id} &nbsp; Date: ${p.date.split('-').reverse().join('/')}</p><p>Received with thanks from Mr./Mrs. <b>${esc(c.name)}</b></p><p>Project: ${esc(project.name)}, Block ${c.block}, Flat ${esc(c.flat_no)}</p><p>A sum of Rupees ${words(p.amount)}${ps?' and '+words(ps)+' Paise':''} only</p><p>By ${p.mode} ${esc(p.bank)} ${esc(p.ref_no)}</p><h2>${rs(p.amount)}/-</h2><div style="text-align:right;margin-top:40px">${esc(p.receiver)}<br>Signature</div></div>`;
+}
+async function users(){
+ const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
+ $('#app').innerHTML=`<nav>${btn('Back','draw()')}</nav><form class="card grid" id="nu"><input name="email" type="email" placeholder="New user email" required><input name="password" type="password" minlength="8" placeholder="Password (8+)" required><div><button>Create user</button></div></form>`+
+ data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b>${esc(u.email)}</b>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
+ $('#nu').onsubmit=async e=>{e.preventDefault();const {email,password}=Object.fromEntries(new FormData(e.target));
+  const tmp=firebase.apps.find(a=>a.name==='tmp')||firebase.initializeApp(CFG,'tmp');
+  try{await tmp.auth().setPersistence('none');const c=await tmp.auth().createUserWithEmailAndPassword(email,password);await db.collection('users').doc(c.user.uid).set({email,role:'user',perms:{}});await tmp.auth().signOut();users()}catch(x){alert(x.message)}};
+}
+function perm(id,s,v){db.collection('users').doc(id).update({['perms.'+s]:v}).catch(x=>alert(x.message))}
+const go=()=>{project=sec=edit=null;draw()};
+async function pick(id){project=D.projects.find(p=>p.id===id);flt={b:'',n:''};await load();draw()}
+function open_(s){sec=s;tab='add';edit=null;draw()}
+function tb(t){tab=t;edit=null;draw()}
+function ed(id){edit=D[sec].find(x=>x.id===id);draw();scrollTo(0,0)}
+async function del(id){if(!confirm('Delete this entry?'))return;await db.collection(sec).doc(String(id)).delete().catch(x=>alert(x.message));await load();draw()}
+async function out(){await auth.signOut();location.reload()}
+auth.onAuthStateChanged(boot);
+</script></body></html>
