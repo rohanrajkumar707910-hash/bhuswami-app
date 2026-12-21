@@ -45,7 +45,8 @@ payments:[['customer_id','Customer (Block-Flat)','cust'],['date','Date','date'],
 in:[['date','Date','date'],['name','Item name'],['supplier','From'],['category','Category',['Bricks','Stone','Electronic','Plumber','Cement','Steel','Other']],['price','Price','number'],['qty','Quantity','number'],['bhada','Freight','number',0]],
 out:[['date','Date','date'],['name','Item name','item'],['qty','Quantity used','number'],['used_at','Used at']]};
 const kind=()=>sec==='stock'?(tab==='out'?'out':'in'):sec;
-const allow=(s,w)=>me.role==='admin'||me.perms[s]==='edit'||(!w&&me.perms[s]==='view');
+const allow=(s,w)=>me.role==='admin'||(w?['add','edit']:['view','add','edit']).includes(me.perms[s]);
+const canEdit=s=>me.role==='admin'||me.perms[s]==='edit';
 const cust=id=>D.customers.find(c=>c.id==id)||{};
 const paid=c=>Number(c.opening_received)+sum(D.payments.filter(p=>p.customer_id==c.id),'amount');
 const bal=n=>D.stock.filter(s=>s.name===n).reduce((t,s)=>t+(s.type==='in'?1:-1)*s.qty,0);
@@ -94,7 +95,7 @@ function entry(){
  let h=allow(sec,1)?`<form id="f" class="card grid">${fields(k).map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
  h+=exports_();
  const list=sec==='stock'?D.stock.filter(s=>s.type===k):D[sec];
- const act=r=>(allow(sec,1)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement',`xPayments(${r.customer_id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
+ const act=r=>(canEdit(sec)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement',`xPayments(${r.customer_id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
  if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),esc(flat(c)),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
  if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
  return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
@@ -129,11 +130,12 @@ async function save(e){
 async function users(){
  const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
  $('#app').innerHTML=`<nav>${btn('Back','draw()')}</nav><form class="card grid" id="nu"><input name="email" type="email" placeholder="New user email" required><input name="password" type="password" minlength="8" placeholder="Password (8+)" required><div><button>Create user</button></div></form>`+
- data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b>${esc(u.email)}</b>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
+ data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b>${esc(u.email)}</b><div>${btn('Delete user',`delUser('${u.id}')`)}</div>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['add','View and add'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
  $('#nu').onsubmit=async e=>{e.preventDefault();const {email,password}=Object.fromEntries(new FormData(e.target));
   const tmp=firebase.apps.find(a=>a.name==='tmp')||firebase.initializeApp(CFG,'tmp');
   try{await tmp.auth().setPersistence('none');const c=await tmp.auth().createUserWithEmailAndPassword(email,password);await db.collection('users').doc(c.user.uid).set({email,role:'user',perms:{}});await tmp.auth().signOut();users()}catch(x){alert(x.message)}};
 }
+function delUser(id){if(confirm('Delete this user? They will lose all access.'))db.collection('users').doc(id).delete().then(users).catch(x=>alert(x.message))}
 function perm(id,s,v){db.collection('users').doc(id).update({['perms.'+s]:v}).catch(x=>alert(x.message))}
 const go=()=>{project=sec=edit=null;draw()};
 async function pick(id){project=D.projects.find(p=>p.id===id);flt={b:'',n:''};await load();draw()}
