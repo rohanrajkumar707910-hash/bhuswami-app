@@ -6,6 +6,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#061029;--card:#0e2152;--line:#27448a;--tx:#eaf0ff;--mut:#9db0dc;--gold:#f0b94b}
 *{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;background:radial-gradient(at 50% -10%,#173a85,var(--bg) 60%) fixed;color:var(--tx);min-height:100vh;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
@@ -29,7 +31,10 @@ let me,project,sec,tab='add',edit=null,D={},charts=[],flt={b:'',n:''};
 const hasBlock=()=>project.id===4;
 const flat=c=>(hasBlock()&&c.block?c.block+'-':'')+(c.flat_no??'');
 const fields=k=>F[k].filter(x=>x[0]!=='block'||hasBlock());
-function xl(name,rows){if(!rows.length)return alert('Nothing to download yet.');const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(14,k.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,project.name+' - '+name+'.xlsx')}
+let asPdf=false;
+const pdf=f=>{asPdf=true;try{f()}finally{asPdf=false}};
+function pdfFile(name,rows){const d=new jspdf.jsPDF({orientation:'landscape'}),h=Object.keys(rows[0]);d.setFontSize(13);d.text('Bhuswami Buildcon Pvt. Ltd.',14,12);d.setFontSize(10);d.text(project.name+' - '+name+' ('+new Date().toLocaleDateString('en-IN')+')',14,18);d.autoTable({startY:22,head:[h],body:rows.map(r=>h.map(k=>String(r[k]??''))),styles:{fontSize:8}});d.save(project.name+' - '+name+'.pdf')}
+function xl(name,rows){if(!rows.length)return alert('Nothing to download yet.');if(asPdf)return pdfFile(name,rows);const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(14,k.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));XLSX.writeFile(wb,project.name+' - '+name+'.xlsx')}
 function xCustomers(){xl('Customers',D.customers.map(c=>({Name:c.name,Phone:c.phone||'',Address:c.address||'',...(hasBlock()?{Block:c.block}:{}),'Flat no':c.flat_no,'Rate per sqft':c.rate,'S.B. area':c.area,'Parking amount':c.parking_amount||0,'Total flat value':c.total_value,'Agreement value':c.agreement_value,'Total received':paid(c),'Total dues':c.total_value-paid(c)})))}
 function xPayments(id){const list=D.payments.filter(p=>!id||p.customer_id==id).map(p=>({p,c:cust(p.customer_id)})).sort((a,b)=>String(a.c.name).localeCompare(String(b.c.name))||a.p.date.localeCompare(b.p.date));
  const rows=list.map(({p,c})=>({Name:c.name,Flat:flat(c),Date:p.date,'Receipt no':p.id,Amount:p.amount,Mode:p.mode,Bank:p.bank||'','Ref no':p.ref_no||'','Received by':p.receiver}));
@@ -37,7 +42,7 @@ function xPayments(id){const list=D.payments.filter(p=>!id||p.customer_id==id).m
  xl(id?'Statement '+String(cust(id).name).replace(/[\\\/?*\[\]:]/g,' '):'Payments person-wise',rows)}
 const stockRows=k=>D.stock.filter(s=>s.type===k).map(s=>Object.fromEntries(F[k].map(x=>[x[1],s[x[0]]??'']).concat(k==='in'?[['Total amount',s.total]]:[])));
 const available=()=>[...new Set(D.stock.map(s=>s.name))].map(n=>{const q=t=>sum(D.stock.filter(s=>s.name===n&&s.type===t),'qty');return{'Item name':n,'Stock in':q('in'),'Stock out':q('out'),Available:bal(n)}});
-const exports_=()=>'<nav>'+(sec==='customers'?btn('Excel: Customers','xCustomers()'):sec==='payments'?btn('Excel: All payments (person-wise)','xPayments()'):btn('Excel: Stock in',"xl('Stock in',stockRows('in'))")+btn('Excel: Stock out',"xl('Stock out',stockRows('out'))")+btn('Excel: Available stock',"xl('Available stock',available())"))+'</nav>';
+const exports_=()=>'<nav>'+(sec==='customers'?btn('Excel: Customers','xCustomers()')+btn('PDF: Customers','pdf(()=>xCustomers())'):sec==='payments'?btn('Excel: All payments (person-wise)','xPayments()')+btn('PDF: All payments (person-wise)','pdf(()=>xPayments())'):btn('Excel: Stock in',"xl('Stock in',stockRows('in'))")+btn('PDF: Stock in',"pdf(()=>xl('Stock in',stockRows('in')))")+btn('Excel: Stock out',"xl('Stock out',stockRows('out'))")+btn('PDF: Stock out',"pdf(()=>xl('Stock out',stockRows('out')))")+btn('Excel: Available stock',"xl('Available stock',available())")+btn('PDF: Available stock',"pdf(()=>xl('Available stock',available()))"))+'</nav>';
 const blocks='ABCDEFGH'.split('');
 const F={
 customers:[['name','Name'],['phone','Phone (optional)','tel',0],['address','Address (optional)','text',0],['block','Block',blocks],['flat_no','Flat no'],['rate','Rate per sqft','number'],['area','S.B. area','number'],['parking_amount','Parking amount','number',0],['agreement_value','Agreement value','number'],['opening_received','Previously received','number',0]],
@@ -95,7 +100,7 @@ function entry(){
  let h=allow(sec,1)?`<form id="f" class="card grid">${fields(k).map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
  h+=exports_();
  const list=sec==='stock'?D.stock.filter(s=>s.type===k):D[sec];
- const act=r=>(canEdit(sec)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement',`xPayments(${r.customer_id})`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
+ const act=r=>(canEdit(sec)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement Excel',`xPayments(${r.customer_id})`)+btn('Statement PDF',`pdf(()=>xPayments(${r.customer_id}))`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
  if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),esc(flat(c)),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
  if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
  return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
