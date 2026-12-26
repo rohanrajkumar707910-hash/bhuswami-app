@@ -43,6 +43,14 @@ td button{padding:6px 10px;font-size:12px;margin-right:6px}
 canvas{max-height:300px}.card h3{font-size:14px;color:var(--mut)}
 #login{max-width:400px;margin:9vh auto;text-align:center;display:grid;gap:14px;padding:30px}#login .logo{margin:0 auto 4px;width:64px;height:64px}
 @media(max-width:600px){.top{position:static}.kpi b{font-size:22px}h2{font-size:20px}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card,.kpi,.pc{animation:rise .5s both}.grid>*:nth-child(2){animation-delay:.07s}.grid>*:nth-child(3){animation-delay:.14s}.grid>*:nth-child(4){animation-delay:.21s}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tag{display:inline-flex;gap:8px;align-items:center;color:var(--gold);font-weight:700;font-size:12px;letter-spacing:1.4px;text-transform:uppercase}.tag:before{content:"";width:26px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold),transparent)}
+.insight{display:flex;gap:10px;flex-wrap:wrap;padding:12px;background:linear-gradient(90deg,rgba(246,196,83,.14),rgba(59,130,246,.12))}
+.insight span{padding:8px 13px;border-radius:99px;background:#06143a99;border:1px solid var(--line);font-size:13px}.insight b{color:var(--gold)}
+.bar{height:8px;border-radius:9px;background:#ffffff18;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2dd4bf,#f6c453);box-shadow:0 0 12px #f6c45388}
+.kpi .sub{display:block;margin-top:8px;font-size:12px;color:var(--mut)}.kpi .bar{margin-top:10px}.up{color:#6ee7b7}.down{color:#fca5a5}
 </style></head><body><main id="app"></main>
 <script>
 Chart.defaults.color='#c9d6f5';Chart.defaults.borderColor='rgba(255,255,255,.08)';Chart.defaults.font.family='Inter,system-ui,sans-serif';
@@ -124,9 +132,25 @@ function field([k,l,t='text',req=1],v){
 }
 const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length||1}" style="text-align:center;padding:34px;color:var(--mut)">📭 No entries yet.</td></tr>`}</table></div>`;
 const btn=(t,f,on)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
-const kpis=a=>`<div class="grid">${a.map(([l,v],i)=>`<div class="kpi k${i%4}"><i>${ICONS[i%4]}</i><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+const kpis=a=>`<div class="grid">${a.map(([l,v,sub,p],i)=>`<div class="kpi k${i%4}"><i>${ICONS[i%4]}</i><span>${l}</span><b>${v}</b>${p!=null?bar(p):''}${sub?`<span class="sub">${sub}</span>`:''}</div>`).join('')}</div>`;
 function group(a,key,val){const g={};a.forEach(x=>g[key(x)]=(g[key(x)]||0)+Number(val(x)));return g}
-function chart(title,g,type='bar'){charts.push([g,type,title]);return `<div class="card"><h3>${title}</h3><canvas id="ch${charts.length-1}"></canvas></div>`}
+function chart(title,g,type='bar',o={}){charts.push([g,type,title,o]);return `<div class="card"><h3>${title}</h3><canvas id="ch${charts.length-1}"></canvas></div>`}
+const pct=(a,b)=>b?Math.round(a/b*100):0,bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`,ins=a=>`<div class="card insight">${a.filter(Boolean).map(t=>`<span>${t}</span>`).join('')}</div>`,cg=a=>`<div class="grid2">${a.join('')}</div>`;
+const short=v=>v>=1e7?(v/1e7).toFixed(2)+'Cr':v>=1e5?(v/1e5).toFixed(2)+'L':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v));
+const mon=(a,f=x=>x.amount)=>group([...a].sort((x,y)=>x.date.localeCompare(y.date)),p=>p.date.slice(0,7),f);
+const best=g=>Object.entries(g).sort((a,b)=>b[1]-a[1])[0];
+function mk(el,g,type,o){
+ const ctx=el.getContext('2d'),P=['#f6c453','#5b8def','#2dd4bf','#f472b6','#a78bfa','#86efac','#94a3b8','#fb923c'],money=o.money!==false,fmt=v=>money?rs(v):Number(v).toLocaleString('en-IN'),circ=type==='doughnut'||type==='pie';
+ const pv=c=>typeof c.parsed==='number'?c.parsed:(o.h?c.parsed.x:c.parsed.y);
+ let labels,datasets,opt={responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+(c.dataset.label?c.dataset.label+': ':(circ?c.label+': ':''))+fmt(pv(c))}}}};
+ if(g.sets){labels=g.labels;datasets=g.sets.map((x,i)=>({label:x.label,data:x.data,backgroundColor:P[i%P.length],borderRadius:6,stack:o.stack===false?undefined:'a'}));opt.plugins.legend.display=true;if(o.stack!==false)opt.scales={x:{stacked:true},y:{stacked:true}}}
+ else{labels=Object.keys(g);const v=Object.values(g);
+  if(type==='line'){const gr=ctx.createLinearGradient(0,0,0,280);gr.addColorStop(0,'rgba(246,196,83,.45)');gr.addColorStop(1,'rgba(246,196,83,0)');datasets=[{data:v,borderColor:'#f6c453',backgroundColor:gr,fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#f6c453'}]}
+  else datasets=[{data:v,backgroundColor:circ?P:(o.h?P[1]:v.map((_,i)=>P[i%P.length])),borderRadius:circ?0:8,borderWidth:circ?2:0,borderColor:'#0a1a44'}];
+  if(circ){opt.plugins.legend={display:true,position:'bottom'};if(type==='doughnut')opt.cutout='68%'}}
+ if(o.h)opt.indexAxis='y';
+ const plug=o.center?[{id:'c',afterDraw(ch){const a=ch.chartArea,c=ch.ctx;c.save();c.textAlign='center';c.fillStyle='#fff';c.font='800 22px Inter,sans-serif';c.fillText(o.center,(a.left+a.right)/2,(a.top+a.bottom)/2+7);c.restore()}}]:[];
+ new Chart(el,{type,data:{labels,datasets},options:opt,plugins:plug})}
 
 function draw(){
  charts=[];let h=`<header class="top"><div class="brand"><div class="logo">${LOGO}</div><div><b>Bhuswami Buildcon</b><small>Pvt. Ltd.</small></div></div><span class="chip">${esc(me.email)}</span><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()')+btn('Activity','activity()')+btn('Backup','backup()'):''}${btn('Logout','out()')}</nav></header>`;
@@ -137,7 +161,7 @@ function draw(){
    h+=`<nav class="sub">${tabs.map(t=>btn(t[1],`tb('${t[0]}')`,tab===t[0])).join('')}</nav>`+(tab==='dash'?dash():tab==='docs'?docsView():entry())}
  }
  $('#app').innerHTML=h;
- charts.forEach(([g,type],i)=>new Chart($('#ch'+i),{type,data:{labels:Object.keys(g),datasets:[{data:Object.values(g),backgroundColor:['#f6c453','#5b8def','#2dd4bf','#f472b6','#a78bfa','#86efac','#94a3b8','#fb923c'],borderRadius:type==='bar'?8:0,borderWidth:type==='bar'?0:2,borderColor:'#0a1a44'}]},options:{color:'#eaf0ff',plugins:{legend:{display:type!=='bar'}}}}));
+ charts.forEach(([g,type,t,o],i)=>mk($('#ch'+i),g,type,o||{}));
  const f=$('#f');if(f)f.onsubmit=save;const df=$('#df');if(df)df.onsubmit=upload;
 }
 function entry(){
@@ -151,15 +175,31 @@ function entry(){
  return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
 }
 function dash(){
- if(sec==='stock'){const i=D.stock.filter(s=>s.type==='in'),o=D.stock.filter(s=>s.type==='out');
-  return kpis([['Total purchase',rs(sum(i,'total'))],['Freight',rs(sum(i,'bhada'))],['Stock in entries',i.length],['Stock out entries',o.length]])+`<div class="grid">${chart('Category-wise expenses',group(i,x=>x.category,x=>x.total),'doughnut')}${chart('Item balance',Object.fromEntries([...new Set(D.stock.map(s=>s.name))].map(n=>[n,bal(n)])))}${chart('Quantity used by location',group(o,x=>x.used_at+' / '+x.name,x=>x.qty))}</div>`}
- const cs=D.customers.filter(c=>(!hasBlock()||!flt.b||c.block===flt.b)&&c.name.toLowerCase().includes(flt.n.toLowerCase()));
- const val=sum(cs,'total_value'),rec=cs.reduce((t,c)=>t+paid(c),0);
- let h=`<div class="card grid">${hasBlock()?field(['fb','Block',blocks,0],flt.b).replace('<select','<select onchange="flt.b=this.value;draw()"'):''}<label>Customer name<input value="${esc(flt.n)}" onchange="flt.n=this.value;draw()"></label></div>`+kpis([['Customers',cs.length],['Total flat value',rs(val)],['Received',rs(rec)],['Dues',rs(val-rec)]]);
- const ids=new Set(cs.map(c=>c.id)),ps=D.payments.filter(p=>ids.has(p.customer_id));
- if(sec==='payments')h+=kpis([['Cash total',rs(sum(ps.filter(p=>p.mode==='Cash'),'amount'))],['UPI, Cheque, Bank, Other total',rs(sum(ps.filter(p=>p.mode!=='Cash'),'amount'))]]);
- return h+`<div class="grid">${chart('Received vs dues',{Received:rec,Dues:val-rec},'doughnut')}${sec==='customers'?chart(hasBlock()?'Block-wise value':'Flat-wise value',group(cs,c=>hasBlock()?c.block:c.flat_no,c=>c.total_value))+chart(hasBlock()?'Block-wise dues':'Flat-wise dues',group(cs,c=>hasBlock()?c.block:c.flat_no,c=>c.total_value-paid(c))):monthly('Cash: month-wise',ps.filter(p=>p.mode==='Cash'))+monthly('UPI, Cheque, Bank, Other: month-wise',ps.filter(p=>p.mode!=='Cash'))+chart('UPI, Cheque, Bank, Other: by mode',group(ps.filter(p=>p.mode!=='Cash'),p=>p.mode,p=>p.amount),'pie')}</div>`;
-}
+ if(sec==='stock'){
+  const i=D.stock.filter(x=>x.type==='in'),o=D.stock.filter(x=>x.type==='out'),names=[...new Set(D.stock.map(x=>x.name))],buy=sum(i,'total'),fr=sum(i,'bhada');
+  const av=names.map(n=>({n,i:sum(i.filter(x=>x.name===n),'qty'),o:sum(o.filter(x=>x.name===n),'qty'),a:bal(n)})),empty=av.filter(x=>x.a<=0),cat=group(i,x=>x.category||'Other',x=>x.total),sup=group(i,x=>x.supplier||'-',x=>x.total),bc=best(cat),bs=best(sup);
+  return `<span class="tag">Stock analytics</span>`+kpis([['Total purchase',rs(buy),i.length+' stock-in entries'],['Freight',rs(fr),pct(fr,buy)+'% of purchase',pct(fr,buy)],['Items tracked',names.length,empty.length+' out of stock'],['Total quantity used',sum(o,'qty').toLocaleString('en-IN'),o.length+' stock-out entries']])
+  +ins([bc&&`🏷️ Top category: <b>${esc(bc[0])}</b> ${rs(bc[1])} (${pct(bc[1],buy)}%)`,bs&&`🚚 Top supplier: <b>${esc(bs[0])}</b> ${rs(bs[1])}`,empty.length?`⚠️ Out of stock: <b>${empty.map(x=>esc(x.n)).join(', ')}</b>`:'✅ No item is out of stock'])
+  +cg([chart('Spend by category',cat,'doughnut',{center:'₹'+short(buy)}),chart('Monthly purchase trend',mon(i,x=>x.total),'line'),chart('Stock in vs out by item',{labels:names,sets:[{label:'In',data:av.map(x=>x.i)},{label:'Out',data:av.map(x=>x.o)}]},'bar',{stack:false,money:false}),chart('Quantity used by location',group(o,x=>x.used_at||'-',x=>x.qty),'bar',{h:1,money:false})])
+  +table(['Item','Stock in','Stock out','Available','Level'],av.map(x=>[esc(x.n),x.i,x.o,'<b>'+x.a+'</b>',bar(pct(x.a,x.i))]))}
+ const cs=D.customers.filter(c=>(!hasBlock()||!flt.b||c.block===flt.b)&&c.name.toLowerCase().includes(flt.n.toLowerCase())),ids=new Set(cs.map(c=>c.id));
+ const pay=D.payments.filter(p=>ids.has(p.customer_id)&&(!flt.f||p.date>=flt.f)&&(!flt.t||p.date<=flt.t));
+ const filt=`<div class="card grid">${hasBlock()?field(['fb','Block',blocks,0],flt.b).replace('<select','<select onchange="flt.b=this.value;draw()"'):''}<label>Customer name<input value="${esc(flt.n)}" onchange="flt.n=this.value;draw()"></label>${sec==='payments'?`<label>From date<input type="date" value="${flt.f||''}" onchange="flt.f=this.value;draw()"></label><label>To date<input type="date" value="${flt.t||''}" onchange="flt.t=this.value;draw()"></label>`:''}</div>`;
+ if(sec==='payments'){
+  const tot=sum(pay,'amount'),cash=pay.filter(p=>p.mode==='Cash'),non=pay.filter(p=>p.mode!=='Cash'),c1=sum(cash,'amount'),c2=sum(non,'amount');
+  const d=new Date(),tm=d.toISOString().slice(0,7);d.setMonth(d.getMonth()-1);const lm=d.toISOString().slice(0,7),mt=sum(pay.filter(p=>p.date.startsWith(tm)),'amount'),ml=sum(pay.filter(p=>p.date.startsWith(lm)),'amount'),dl=ml?Math.round((mt-ml)/ml*100):null;
+  const months=[...new Set(pay.map(p=>p.date.slice(0,7)))].sort(),mc=mon(cash),mn=mon(non),bm=best(group(pay,p=>p.mode,p=>p.amount)),big=[...pay].sort((a,b)=>b.amount-a.amount)[0];
+  const payers=group(pay,p=>cust(p.customer_id).name,p=>p.amount),top=Object.fromEntries(Object.entries(payers).sort((a,b)=>b[1]-a[1]).slice(0,8)),recent=[...pay].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,8);
+  return filt+`<span class="tag">Collection analytics</span>`+kpis([['Total collected',rs(tot),pay.length+' payments'],['Cash',rs(c1),pct(c1,tot)+'% of total',pct(c1,tot)],['UPI, Cheque, Bank, Other',rs(c2),pct(c2,tot)+'% of total',pct(c2,tot)],['This month',rs(mt),dl==null?'No data for last month':`<span class="${dl>=0?'up':'down'}">${dl>=0?'▲':'▼'} ${Math.abs(dl)}%</span> vs last month`]])
+  +ins([pay.length&&`💵 Average payment <b>${rs(Math.round(tot/pay.length))}</b>`,big&&`🏆 Largest: <b>${rs(big.amount)}</b> by ${esc(cust(big.customer_id).name)}`,bm&&`🔖 Most used: <b>${esc(bm[0])}</b>`])
+  +cg([chart('Monthly collection',mon(pay),'line'),chart('Cash vs non-cash by month',{labels:months,sets:[{label:'Cash',data:months.map(m=>mc[m]||0)},{label:'UPI, Cheque, Bank, Other',data:months.map(m=>mn[m]||0)}]},'bar'),chart('Non-cash by mode',group(non,p=>p.mode,p=>p.amount),'doughnut',{center:'₹'+short(c2)}),chart('Top payers',top,'bar',{h:1}),chart('Collected by receiver',group(pay,p=>p.receiver,p=>p.amount),'bar')])
+  +`<span class="tag">Recent payments</span>`+table(['No','Date','Name','Flat','Amount','Mode','Receiver'],recent.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver)]}))}
+ const val=sum(cs,'total_value'),rec=cs.reduce((t,c)=>t+paid(c),0),rows=cs.map(c=>({c,due:c.total_value-paid(c),p:pct(paid(c),c.total_value)})),top=[...rows].sort((a,b)=>b.due-a.due).slice(0,10),full=rows.filter(r=>r.due<=0&&r.c.total_value>0).length,low=rows.filter(r=>r.p<50).length;
+ const key=c=>hasBlock()?c.block:c.flat_no,keys=[...new Set(cs.map(key))].sort(),gv=group(cs,key,c=>c.total_value),gr=group(cs,key,paid);
+ return filt+`<span class="tag">Customer analytics</span>`+kpis([['Customers',cs.length,full+' fully paid'],['Total flat value',rs(val),cs.length?'Average '+rs(Math.round(val/cs.length)):''],['Received',rs(rec),pct(rec,val)+'% collected',pct(rec,val)],['Dues',rs(val-rec),pct(val-rec,val)+'% pending',pct(val-rec,val)]])
+ +ins([`📈 Collection rate <b>${pct(rec,val)}%</b>`,`⚠️ <b>${low}</b> customers below 50% paid`,top[0]&&top[0].due>0&&`🔻 Highest due: <b>${esc(top[0].c.name)}</b> ${rs(top[0].due)}`])
+ +cg([chart('Received vs dues',{Received:rec,Dues:Math.max(0,val-rec)},'doughnut',{center:pct(rec,val)+'%'}),chart((hasBlock()?'Block':'Flat')+'-wise received vs dues',{labels:keys,sets:[{label:'Received',data:keys.map(k=>gr[k]||0)},{label:'Dues',data:keys.map(k=>(gv[k]||0)-(gr[k]||0))}]},'bar'),chart('Top 10 dues',Object.fromEntries(top.map(r=>[r.c.name,Math.max(0,r.due)])),'bar',{h:1}),chart('Cumulative collection',(g=>{let t=0;return Object.fromEntries(Object.entries(g).map(([k,v])=>[k,t+=v]))})(mon(pay)),'line')])
+ +`<span class="tag">Customers by dues</span>`+table(['Customer','Flat','Total value','Paid','Progress','Dues'],top.map(r=>[esc(r.c.name),esc(flat(r.c)),rs(r.c.total_value),rs(paid(r.c)),bar(r.p)+' '+r.p+'%',rs(r.due)]))}
 const monthly=(t,a)=>chart(t,group([...a].sort((x,y)=>x.date.localeCompare(y.date)),p=>p.date.slice(0,7),p=>p.amount));
 async function save(e){
  e.preventDefault();const k=kind(),v=Object.fromEntries(new FormData(e.target));
