@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏢</text></svg>">
 <style>
 :root{color-scheme:dark;--bg:#040b1f;--card:rgba(20,44,102,.55);--line:rgba(120,160,255,.22);--tx:#eef3ff;--mut:#9fb3e3;--gold:#f6c453;--blue:#3b82f6}
 *{box-sizing:border-box;margin:0}
@@ -51,10 +52,51 @@ canvas{max-height:300px}.card h3{font-size:14px;color:var(--mut)}
 .insight span{padding:8px 13px;border-radius:99px;background:#06143a99;border:1px solid var(--line);font-size:13px}.insight b{color:var(--gold)}
 .bar{height:8px;border-radius:9px;background:#ffffff18;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2dd4bf,#f6c453);box-shadow:0 0 12px #f6c45388}
 .kpi .sub{display:block;margin-top:8px;font-size:12px;color:var(--mut)}.kpi .bar{margin-top:10px}.up{color:#6ee7b7}.down{color:#fca5a5}
-</style></head><body><main id="app"></main>
+
+:root{--b1:#071633;--b2:#040b1f;--g1:#1d4fd8;--g2:#0ea5e9;--g3:#6366f1;--gold:#f6c453;--p:59,130,246}
+body{background:radial-gradient(60vw 45vw at 88% -8%,color-mix(in srgb,var(--g1) 70%,transparent),transparent),radial-gradient(50vw 40vw at -8% 35%,color-mix(in srgb,var(--g2) 38%,transparent),transparent),radial-gradient(45vw 40vw at 70% 112%,color-mix(in srgb,var(--g3) 40%,transparent),transparent),linear-gradient(160deg,var(--b1),var(--b2)) fixed;transition:background .6s}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;animation:drift 18s ease-in-out infinite alternate}
+.o1{width:38vw;height:38vw;left:-8vw;top:-10vw;background:var(--g1)}.o2{width:30vw;height:30vw;right:-6vw;bottom:-8vw;background:var(--g3);animation-delay:-8s}
+@keyframes drift{to{transform:translate(6vw,5vw) scale(1.15)}}
+main{max-width:1380px}.shell{display:grid;grid-template-columns:232px 1fr;gap:20px;align-items:start}.content{display:grid;gap:18px;min-width:0}
+aside{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:20px;background:rgba(var(--p),.12);border:1px solid rgba(var(--p),.35);backdrop-filter:blur(16px);box-shadow:0 20px 44px #0007,inset 0 1px 0 #ffffff22;max-height:calc(100vh - 24px);overflow:auto}
+aside .brand{padding:6px 6px 14px;margin:0 0 6px;border-bottom:1px solid #ffffff18}aside hr{border:0;border-top:1px solid #ffffff18;margin:8px 0}
+.si{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:1px solid transparent;box-shadow:none;color:var(--mut);padding:11px 12px;font-size:14px}
+.si i{font-style:normal;font-size:18px;width:26px;text-align:center}.si:hover{background:#ffffff12;color:#fff;filter:none}.si:active{transform:none;box-shadow:none}
+.si.on{background:linear-gradient(90deg,rgba(var(--p),.55),rgba(var(--p),.12));color:#fff;border-color:rgba(var(--p),.6);box-shadow:inset 3px 0 0 var(--gold)}
+.card{background:rgba(var(--p),.13);border-color:rgba(var(--p),.32)}
+.kpi,.pc{background:linear-gradient(145deg,rgba(var(--p),.6),var(--b1) 95%);border-color:rgba(var(--p),.45)}
+.k1,.k2,.k3{background:linear-gradient(145deg,rgba(var(--p),.6),var(--b1) 95%)}.k1:before,.k2:before,.k3:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.k1:before{background:#2dd4bf}.k2:before{background:#86efac}.k3:before{background:#f87171}
+button{background:linear-gradient(180deg,rgb(var(--p)),color-mix(in srgb,rgb(var(--p)) 62%,#000));box-shadow:0 4px 0 color-mix(in srgb,rgb(var(--p)) 35%,#000),0 8px 14px #0006,inset 0 1px 0 #ffffff55}
+button.on{background:linear-gradient(180deg,#ffe29a,var(--gold));color:#2a1a00}
+input,select{background:rgba(3,10,30,.6);border-color:rgba(var(--p),.4)}.tag{color:var(--gold)}.pc small,.brand small{color:var(--gold)}
+.hello p{color:var(--mut);margin-top:4px}.hello h2{margin-top:6px}
+.tbl{padding:0;overflow:hidden}.tbl .scroll{max-height:68vh;overflow:auto}.find{margin:12px;width:calc(100% - 24px)}
+.bdg{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700}.bdg.cash{background:#f59e0b2b;color:#fcd34d}.bdg.dig{background:#10b9812b;color:#6ee7b7}.bdg.ok{background:#10b9812b;color:#6ee7b7}.bdg.bad{background:#ef44442b;color:#fca5a5}
+.toast{position:fixed;right:18px;top:18px;z-index:99;max-width:340px;padding:13px 18px;border-radius:14px;font-weight:600;font-size:14px;backdrop-filter:blur(14px);box-shadow:0 14px 30px #000a;animation:rise .3s both;border:1px solid #fff3}
+.toast.ok{background:rgba(16,120,90,.85)}.toast.err{background:rgba(170,40,60,.88)}.toast.out{opacity:0;transform:translateX(30px);transition:.4s}
+.sky{position:fixed;left:0;right:0;bottom:0;height:300px;opacity:.28;pointer-events:none;fill:rgb(var(--p))}
+#login{background:rgba(var(--p),.16);box-shadow:0 30px 70px #000a,inset 0 1px 0 #fff3}
+@media(max-width:860px){.shell{grid-template-columns:1fr}aside{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));top:auto;z-index:20;flex-direction:row;overflow-x:auto;padding:6px;gap:2px;border-radius:18px;background:rgba(var(--b1),.9);background:color-mix(in srgb,var(--b1) 92%,transparent)}
+aside .brand,aside hr{display:none}.si{flex-direction:column;gap:2px;padding:8px 12px;font-size:11px;min-width:68px;text-align:center}.si.on{box-shadow:inset 0 -3px 0 var(--gold)}.content{padding-bottom:96px}.toast{top:auto;bottom:100px;right:10px;left:10px;max-width:none}}
+</head><body><div class="orb o1"></div><div class="orb o2"></div><main id="app"></main>
 <script>
 Chart.defaults.color='#c9d6f5';Chart.defaults.borderColor='rgba(255,255,255,.08)';Chart.defaults.font.family='Inter,system-ui,sans-serif';
 const LOGO='<svg width="26" height="26" viewBox="0 0 24 24" fill="#3a2200"><path d="M4 21V7l8-4 8 4v14h-6v-5h-4v5zM8 9h2V7H8zm6 0h2V7h-2zm-6 4h2v-2H8zm6 0h2v-2h-2z"/></svg>';
+const THEMES=[{n:'Midnight Blue',b1:'#071633',b2:'#040b1f',g1:'#1d4fd8',g2:'#0ea5e9',g3:'#6366f1',a:'#f6c453',p:'59,130,246'},{n:'Royal Indigo',b1:'#170f3d',b2:'#07041c',g1:'#7c3aed',g2:'#ec4899',g3:'#4338ca',a:'#fbbf24',p:'124,92,255'},{n:'Emerald Night',b1:'#04261f',b2:'#010d0b',g1:'#059669',g2:'#14b8a6',g3:'#0ea5e9',a:'#fcd34d',p:'16,185,129'},{n:'Ocean Teal',b1:'#05243a',b2:'#020b14',g1:'#0891b2',g2:'#2563eb',g3:'#06b6d4',a:'#fb923c',p:'6,182,212'}];
+function setTheme(i){const t=THEMES[i],r=document.documentElement.style;[['--b1',t.b1],['--b2',t.b2],['--g1',t.g1],['--g2',t.g2],['--g3',t.g3],['--gold',t.a],['--p',t.p]].forEach(([k,v])=>r.setProperty(k,v));document.querySelector('meta[name=theme-color]').content=t.b1;try{localStorage.setItem('theme',i)}catch(e){}}
+function nextTheme(){let i=0;try{i=(+localStorage.getItem('theme')||0)+1}catch(e){}i%=THEMES.length;setTheme(i);toast('Theme: '+THEMES[i].n);if(me)draw()}
+try{setTheme(+localStorage.getItem('theme')||0)}catch(e){}
+function toast(m,k='ok'){const t=document.createElement('div');t.className='toast '+k;t.textContent=m;document.body.append(t);setTimeout(()=>t.classList.add('out'),k==='err'?5200:2600);setTimeout(()=>t.remove(),5800)}
+window.alert=m=>toast(String(m),/error|fail|denied|permission|invalid|insufficient|not |only |already|large|prohibit|nothing|enter the/i.test(m)?'err':'ok');
+const findRows=i=>{const q=i.value.toLowerCase();i.closest('.tbl').querySelectorAll('tr').forEach((r,n)=>{if(n)r.style.display=r.textContent.toLowerCase().includes(q)?'':'none'})};
+const badge=m=>`<span class="bdg ${m==='Cash'?'cash':'dig'}">${esc(m)}</span>`;
+const dueBadge=v=>v<=0?'<span class="bdg ok">Paid</span>':`<span class="bdg bad">${rs(v)}</span>`;
+function countUp(){document.querySelectorAll('.kpi b').forEach(b=>{const m=b.textContent.match(/^(₹?)([\d,]+)$/);if(!m)return;const to=+m[2].replace(/,/g,''),t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/700);b.textContent=m[1]+Math.round(to*(1-Math.pow(1-k,3))).toLocaleString('en-IN');if(k<1)requestAnimationFrame(f)})(t0)})}
+function sky(){let r='';for(let i=0;i<30;i++){const w=34+(i*7)%30,h=70+(i*53)%190;r+=`<rect x="${i*52-10}" y="${300-h}" width="${w}" height="${h}" rx="3" opacity="${.35+(i%4)*.18}"/>`}return `<svg class="sky" viewBox="0 0 1560 300" preserveAspectRatio="xMidYMax slice">${r}</svg>`}
+function sideBar(){const si=(ic,t,f,on)=>`<button class="si ${on?'on':''}" onclick="${f}"><i>${ic}</i><span>${t}</span></button>`,ad=me.role==='admin';
+ return `<div class="brand"><div class="logo">${LOGO}</div><div><b>Bhuswami</b><small>Buildcon Pvt. Ltd.</small></div></div>`+si('🏠','Projects','go()',!project)+(project?[['customers','👥','Customers'],['payments','💳','Payments'],['stock','📦','Stocks']].filter(x=>allow(x[0])).map(x=>si(x[1],x[2],`open_('${x[0]}')`,sec===x[0])).join(''):'')+(ad?'<hr>'+si('👤','Users','users()')+si('🕘','Activity','activity()')+si('💾','Backup','backup()'):'')+'<hr>'+si('🎨','Theme','nextTheme()')+si('🚪','Logout','out()')}
 const ICONS=['👥','💰','✅','⏳'];
 document.addEventListener('mousemove',e=>{const c=e.target.closest('.kpi,.pc');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(800px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-4px)`});
 document.addEventListener('mouseout',e=>{const c=e.target.closest('.kpi,.pc');if(c)c.style.transform=''});
@@ -108,7 +150,7 @@ function showActivity(){project=sec=edit=null;const names=[...new Set([...act.s,
  const block=(title,fn,rows)=>`<h2>${title}</h2><nav>${btn('Excel',`xl('${title}',${fn}())`)}${btn('PDF',`pdf(()=>xl('${title}',${fn}()))`)}</nav>`+table(rows.length?Object.keys(rows[0]):[],rows.map(r=>Object.values(r).map(esc)));
  $('#app').innerHTML=`<nav>${btn('Back','draw()')}${btn('Refresh','activity()')}</nav><label>User<select onchange="act.u=this.value;showActivity()"><option value="">All users</option>${names.map(n=>`<option ${n===act.u?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`+block('Login history','sessionRows',sessionRows())+block('Changes','logRows',logRows())}
 async function boot(user){
- if(!user){$('#app').innerHTML=`<form class="card" id="login"><div class="logo">${LOGO}</div><h1>Bhuswami Buildcon</h1><small style="color:var(--gold);font-weight:600">Pvt. Ltd. &middot; Project Management</small><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button><button type="button" id="fp" style="background:none;box-shadow:none;color:var(--mut)">Forgot password?</button></form>`;
+ if(!user){$('#app').innerHTML=`${sky()}<form class="card" id="login"><div class="logo">${LOGO}</div><h1>Bhuswami Buildcon</h1><small style="color:var(--gold);font-weight:600">Pvt. Ltd. &middot; Project Management</small><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button><button type="button" id="fp" style="background:none;box-shadow:none;color:var(--mut)">Forgot password?</button></form>`;
   $('#fp').onclick=()=>resetPw($('#em').value);
   $('#login').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).catch(x=>alert(x.message))};return}
  try{me=(await db.collection('users').doc(user.uid).get()).data()}catch(x){return alert(x.message)}
@@ -130,7 +172,7 @@ function field([k,l,t='text',req=1],v){
  if(!v&&t==='date')v=new Date().toLocaleDateString('en-CA');
  return `<label>${l}${o?`<select name="${k}" ${r}><option value="">Select</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" step="any" ${t==='number'?'min="0"':''} value="${esc(v)}" ${r}>`}</label>`;
 }
-const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length||1}" style="text-align:center;padding:34px;color:var(--mut)">📭 No entries yet.</td></tr>`}</table></div>`;
+const table=(h,rows)=>`<div class="card tbl">${rows.length>4?'<input class="find" placeholder="🔎 Search in this table" oninput="findRows(this)">':''}<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length||1}" style="text-align:center;padding:34px;color:var(--mut)">📭 No entries yet.</td></tr>`}</table></div></div>`;
 const btn=(t,f,on)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
 const kpis=a=>`<div class="grid">${a.map(([l,v,sub,p],i)=>`<div class="kpi k${i%4}"><i>${ICONS[i%4]}</i><span>${l}</span><b>${v}</b>${p!=null?bar(p):''}${sub?`<span class="sub">${sub}</span>`:''}</div>`).join('')}</div>`;
 function group(a,key,val){const g={};a.forEach(x=>g[key(x)]=(g[key(x)]||0)+Number(val(x)));return g}
@@ -153,25 +195,26 @@ function mk(el,g,type,o){
  new Chart(el,{type,data:{labels,datasets},options:opt,plugins:plug})}
 
 function draw(){
- charts=[];let h=`<header class="top"><div class="brand"><div class="logo">${LOGO}</div><div><b>Bhuswami Buildcon</b><small>Pvt. Ltd.</small></div></div><span class="chip">${esc(me.email)}</span><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()')+btn('Activity','activity()')+btn('Backup','backup()'):''}${btn('Logout','out()')}</nav></header>`;
- if(!project)h+=`<h2>Select a project</h2><div class="grid">${D.projects.map(p=>`<button class="pc" onclick="pick(${p.id})"><span class="ic">${['🏙️','🏘️','🏢','🏗️'][p.id%4]}</span><span class="n">0${p.id}</span><b>${esc(p.name)}</b><small>Open project →</small></button>`).join('')}</div>`;
+ charts=[];let h='';
+ if(!project)h+=`<div class="hello"><span class="tag">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</span><h2>Welcome back, ${esc(me.email.split('@')[0])} 👋</h2><p>Select a project to continue.</p></div><div class="grid">${D.projects.map(p=>`<button class="pc" onclick="pick(${p.id})"><span class="ic">${['🏙️','🏘️','🏢','🏗️'][p.id%4]}</span><span class="n">0${p.id}</span><b>${esc(p.name)}</b><small>Open project →</small></button>`).join('')}</div>`;
  else{
-  h+=`<h2>${esc(project.name)}</h2><nav>${[['customers','Customers'],['payments',"Customer's Payment"],['stock','Stocks']].filter(s=>allow(s[0])).map(s=>btn(s[1],`open_('${s[0]}')`,sec===s[0])).join('')}</nav>`;
+  h+=`<span class="tag">Project</span><h2>${esc(project.name)}</h2>`;
   if(sec){const tabs=sec==='stock'?[['add','Stock in'],['out','Stock out'],['dash','Dashboard']]:sec==='customers'?[['add','Add'],['docs','Documents'],['dash','Dashboard']]:[['add','Add'],['dash','Dashboard']];
    h+=`<nav class="sub">${tabs.map(t=>btn(t[1],`tb('${t[0]}')`,tab===t[0])).join('')}</nav>`+(tab==='dash'?dash():tab==='docs'?docsView():entry())}
  }
- $('#app').innerHTML=h;
+ $('#app').innerHTML=`<div class="shell"><aside>${sideBar()}</aside><div class="content">${h}</div></div>`;
+ countUp();
  charts.forEach(([g,type,t,o],i)=>mk($('#ch'+i),g,type,o||{}));
  const f=$('#f');if(f)f.onsubmit=save;const df=$('#df');if(df)df.onsubmit=upload;
 }
 function entry(){
  const k=kind(),row=edit||{};
- let h=allow(sec,1)?`<form id="f" class="card grid">${fields(k).map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
+ let h=allow(sec,1)?`<form id="f" class="card grid"><div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>${edit?'✏️ Edit entry #'+edit.id:'➕ New entry'}</b>${edit?'<button type="button" onclick="edit=null;draw()">Cancel</button>':''}</div>${fields(k).map(x=>field(x,row[x[0]])).join('')}<div><button>${edit?'Update':'Save'}</button></div></form>`:'';
  h+=exports_();
  const list=sec==='stock'?D.stock.filter(s=>s.type===k):D[sec];
  const act=r=>(canEdit(sec)?btn('Edit',`ed(${r.id})`):'')+(sec==='payments'?btn('Statement Excel',`xPayments(${r.customer_id})`)+btn('Statement PDF',`pdf(()=>xPayments(${r.customer_id}))`):'')+(me.role==='admin'?btn('Delete',`del(${r.id})`):'');
- if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),esc(flat(c)),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),rs(c.total_value-paid(c)),act(c)]));
- if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver),act(p)]}));
+ if(sec==='customers')return h+table(['Name','Flat','Phone','Address','Rate','Area','Parking','Total value','Agreement','Received','Dues',''],list.map(c=>[esc(c.name),esc(flat(c)),esc(c.phone),esc(c.address),rs(c.rate),c.area,rs(c.parking_amount),rs(c.total_value),rs(c.agreement_value),rs(paid(c)),dueBadge(c.total_value-paid(c)),act(c)]));
+ if(sec==='payments')return h+table(['No','Date','Name','Flat','Amount','Mode','Receiver',''],list.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),badge(p.mode),esc(p.receiver),act(p)]}));
  return h+table(F[k].map(x=>x[1]).concat(k==='in'?['Total']:[],''),list.map(s=>F[k].map(x=>esc(s[x[0]])).concat(k==='in'?[rs(s.total)]:[],act(s))));
 }
 function dash(){
@@ -193,7 +236,7 @@ function dash(){
   return filt+`<span class="tag">Collection analytics</span>`+kpis([['Total collected',rs(tot),pay.length+' payments'],['Cash',rs(c1),pct(c1,tot)+'% of total',pct(c1,tot)],['UPI, Cheque, Bank, Other',rs(c2),pct(c2,tot)+'% of total',pct(c2,tot)],['This month',rs(mt),dl==null?'No data for last month':`<span class="${dl>=0?'up':'down'}">${dl>=0?'▲':'▼'} ${Math.abs(dl)}%</span> vs last month`]])
   +ins([pay.length&&`💵 Average payment <b>${rs(Math.round(tot/pay.length))}</b>`,big&&`🏆 Largest: <b>${rs(big.amount)}</b> by ${esc(cust(big.customer_id).name)}`,bm&&`🔖 Most used: <b>${esc(bm[0])}</b>`])
   +cg([chart('Monthly collection',mon(pay),'line'),chart('Cash vs non-cash by month',{labels:months,sets:[{label:'Cash',data:months.map(m=>mc[m]||0)},{label:'UPI, Cheque, Bank, Other',data:months.map(m=>mn[m]||0)}]},'bar'),chart('Non-cash by mode',group(non,p=>p.mode,p=>p.amount),'doughnut',{center:'₹'+short(c2)}),chart('Top payers',top,'bar',{h:1}),chart('Collected by receiver',group(pay,p=>p.receiver,p=>p.amount),'bar')])
-  +`<span class="tag">Recent payments</span>`+table(['No','Date','Name','Flat','Amount','Mode','Receiver'],recent.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),p.mode,esc(p.receiver)]}))}
+  +`<span class="tag">Recent payments</span>`+table(['No','Date','Name','Flat','Amount','Mode','Receiver'],recent.map(p=>{const c=cust(p.customer_id);return[p.id,p.date,esc(c.name),esc(flat(c)),rs(p.amount),badge(p.mode),esc(p.receiver)]}))}
  const val=sum(cs,'total_value'),rec=cs.reduce((t,c)=>t+paid(c),0),rows=cs.map(c=>({c,due:c.total_value-paid(c),p:pct(paid(c),c.total_value)})),top=[...rows].sort((a,b)=>b.due-a.due).slice(0,10),full=rows.filter(r=>r.due<=0&&r.c.total_value>0).length,low=rows.filter(r=>r.p<50).length;
  const key=c=>hasBlock()?c.block:c.flat_no,keys=[...new Set(cs.map(key))].sort(),gv=group(cs,key,c=>c.total_value),gr=group(cs,key,paid);
  return filt+`<span class="tag">Customer analytics</span>`+kpis([['Customers',cs.length,full+' fully paid'],['Total flat value',rs(val),cs.length?'Average '+rs(Math.round(val/cs.length)):''],['Received',rs(rec),pct(rec,val)+'% collected',pct(rec,val)],['Dues',rs(val-rec),pct(val-rec,val)+'% pending',pct(val-rec,val)]])
@@ -216,7 +259,7 @@ async function save(e){
   else await db.collection(sec).doc(String(id)).update(v);
  }catch(x){return alert(x.message)}
  log(isNew?'Added':'Edited',k,isNew?info({...v,id}):'Before: '+info(edit)+' | After: '+info(v));
- edit=null;await load();draw();
+ edit=null;await load();draw();toast(isNew?'Saved successfully ✓':'Updated ✓');
 }
 async function users(){
  const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
@@ -269,7 +312,7 @@ async function pick(id){project=D.projects.find(p=>p.id===id);flt={b:'',n:''};aw
 function open_(s){sec=s;tab='add';edit=null;draw()}
 function tb(t){tab=t;edit=null;draw()}
 function ed(id){edit=D[sec].find(x=>x.id===id);draw();scrollTo(0,0)}
-async function del(id){if(!confirm('Delete this entry?'))return;const old=D[sec].find(x=>x.id===id);try{await db.collection(sec).doc(String(id)).delete();log('Deleted',sec,info(old))}catch(x){alert(x.message)}await load();draw()}
+async function del(id){if(!confirm('Delete this entry?'))return;const old=D[sec].find(x=>x.id===id);try{await db.collection(sec).doc(String(id)).delete();log('Deleted',sec,info(old));toast('Deleted')}catch(x){alert(x.message)}await load();draw()}
 async function out(){clearInterval(beat);if(sess)await sess.update({lastSeen:now(),logout:now()}).catch(()=>{});await auth.signOut();location.reload()}
 auth.onAuthStateChanged(boot);
 </script></body></html>
