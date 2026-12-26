@@ -8,18 +8,48 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#061029;--card:#0e2152;--line:#27448a;--tx:#eaf0ff;--mut:#9db0dc;--gold:#f0b94b}
-*{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;background:radial-gradient(at 50% -10%,#173a85,var(--bg) 60%) fixed;color:var(--tx);min-height:100vh;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
-main{max-width:1100px;margin:auto;display:grid;gap:16px}h1{font-size:22px}nav{display:flex;gap:8px;flex-wrap:wrap}
-.card,.kpi{background:linear-gradient(145deg,#132c69,var(--card));border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 0 #030a1d,0 18px 30px #0008;min-width:0}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.kpi{transition:transform .2s}.kpi:hover{transform:perspective(600px) rotateX(8deg) translateY(-4px)}.kpi b{display:block;font-size:22px;color:var(--gold)}
-input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--line);background:#081a42;color:var(--tx);width:100%}
-button{width:auto;cursor:pointer;background:#1e4bb8;box-shadow:0 4px 0 #0c2260}button:active{transform:translateY(3px);box-shadow:none}button.on{background:var(--gold);color:#1a1200}
-label{color:var(--mut);font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
-
+:root{color-scheme:dark;--bg:#040b1f;--card:rgba(20,44,102,.55);--line:rgba(120,160,255,.22);--tx:#eef3ff;--mut:#9fb3e3;--gold:#f6c453;--blue:#3b82f6}
+*{box-sizing:border-box;margin:0}
+body{font:15px Inter,system-ui,sans-serif;color:var(--tx);min-height:100vh;padding:calc(12px + env(safe-area-inset-top)) 14px 50px;background:radial-gradient(60vw 40vw at 85% -10%,#1d4fd8aa,transparent),radial-gradient(50vw 40vw at -10% 30%,#0ea5e955,transparent),radial-gradient(40vw 40vw at 70% 110%,#6366f155,transparent),linear-gradient(180deg,#071633,#040b1f) fixed}
+body:before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;mask-image:radial-gradient(ellipse at 50% 0,#000,transparent 75%)}
+main{max-width:1180px;margin:auto;display:grid;gap:18px;position:relative}
+h1{font-size:22px;font-weight:800}h2{font-size:24px;font-weight:800;background:linear-gradient(90deg,#fff,#9fc1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(30,64,150,.7),rgba(10,24,64,.7));border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 18px 40px #0007,inset 0 1px 0 #ffffff22;position:sticky;top:8px;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}.brand b{display:block;font-size:17px;font-weight:800}.brand small{color:var(--gold);font-weight:600;letter-spacing:.5px}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#ffd978,#e8a21c);box-shadow:0 6px 0 #9a6a0e,0 12px 20px #0008}
+.top nav{display:flex;gap:8px;flex-wrap:wrap}.chip{font-size:12px;color:var(--mut);padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:#0a1a4455}
+nav{display:flex;gap:9px;flex-wrap:wrap}nav.sub{padding:4px;border-radius:14px;background:#08163a99;border:1px solid var(--line);width:fit-content;max-width:100%;overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(12px);box-shadow:0 16px 36px #0006,inset 0 1px 0 #ffffff1a;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.kpi,.pc{position:relative;overflow:hidden;border-radius:18px;padding:18px;text-align:left;border:1px solid var(--line);color:var(--tx);background:linear-gradient(145deg,rgba(38,82,190,.75),rgba(12,28,78,.85));box-shadow:0 10px 0 #020818,0 22px 34px #000a,inset 0 1px 0 #ffffff33;transition:transform .15s,box-shadow .2s;transform-style:preserve-3d;display:block;width:100%}
+.kpi:after,.pc:after{content:"";position:absolute;width:120px;height:120px;right:-30px;top:-40px;border-radius:50%;background:radial-gradient(#ffffff40,transparent 70%)}
+.kpi i{font-style:normal;font-size:22px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#ffffff1a;margin-bottom:10px;transform:translateZ(30px)}
+.kpi span{display:block;color:var(--mut);font-size:13px;font-weight:500}.kpi b{display:block;font-size:26px;font-weight:800;margin-top:2px;background:linear-gradient(90deg,#ffe08a,#f6c453);-webkit-background-clip:text;background-clip:text;color:transparent}
+.k1{background:linear-gradient(145deg,rgba(14,150,160,.7),rgba(8,40,80,.9))}.k2{background:linear-gradient(145deg,rgba(40,160,100,.6),rgba(8,40,60,.9))}.k3{background:linear-gradient(145deg,rgba(210,80,100,.6),rgba(50,14,50,.9))}
+.pc{padding:26px 22px;cursor:pointer;min-height:170px;font:inherit}.pc .n{position:absolute;right:16px;bottom:6px;font-size:64px;font-weight:800;opacity:.12}.pc .ic{font-size:34px;display:block;margin-bottom:14px;transform:translateZ(40px)}.pc b{display:block;font-size:19px;font-weight:700}.pc small{color:var(--gold);font-weight:600}
+input,select,button{font:inherit;font-size:16px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(5,16,48,.75);color:var(--tx);width:100%;outline:none;transition:border .15s,box-shadow .15s}
+input:focus,select:focus{border-color:#6ea0ff;box-shadow:0 0 0 3px #3b82f633}
+button{width:auto;cursor:pointer;font-weight:600;font-size:14px;background:linear-gradient(180deg,#3d78f0,#1d4bb8);border-color:#6ea0ff66;box-shadow:0 4px 0 #0b2260,0 8px 14px #0006,inset 0 1px 0 #ffffff44;white-space:nowrap}
+button:hover{filter:brightness(1.12)}button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b2260}
+button.on{background:linear-gradient(180deg,#ffd978,#e8a21c);color:#2a1a00;border-color:#ffe9a8;box-shadow:0 4px 0 #8a5c08,0 8px 14px #0006,inset 0 1px 0 #fff8}
+.kpi,.pc{font-size:inherit}button.kpi,button.pc{box-shadow:0 10px 0 #020818,0 22px 34px #000a,inset 0 1px 0 #ffffff33}
+label{color:var(--mut);font-size:12.5px;font-weight:600;display:grid;gap:5px}
+.scroll{overflow:auto;padding:0;max-height:70vh}table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{position:sticky;top:0;background:#0d2262;color:#bcd0ff;font-size:12px;text-transform:uppercase;letter-spacing:.6px;z-index:1}td,th{padding:11px 14px;border-bottom:1px solid #ffffff12;text-align:left}tr:nth-child(even) td{background:#ffffff08}tr:hover td{background:#3b82f622}
+td button{padding:6px 10px;font-size:12px;margin-right:6px}
+canvas{max-height:300px}.card h3{font-size:14px;color:var(--mut)}
+#login{max-width:400px;margin:9vh auto;text-align:center;display:grid;gap:14px;padding:30px}#login .logo{margin:0 auto 4px;width:64px;height:64px}
+@media(max-width:600px){.top{position:static}.kpi b{font-size:22px}h2{font-size:20px}}
 </style></head><body><main id="app"></main>
 <script>
+Chart.defaults.color='#c9d6f5';Chart.defaults.borderColor='rgba(255,255,255,.08)';Chart.defaults.font.family='Inter,system-ui,sans-serif';
+const LOGO='<svg width="26" height="26" viewBox="0 0 24 24" fill="#3a2200"><path d="M4 21V7l8-4 8 4v14h-6v-5h-4v5zM8 9h2V7H8zm6 0h2V7h-2zm-6 4h2v-2H8zm6 0h2v-2h-2z"/></svg>';
+const ICONS=['👥','💰','✅','⏳'];
+document.addEventListener('mousemove',e=>{const c=e.target.closest('.kpi,.pc');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(800px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-4px)`});
+document.addEventListener('mouseout',e=>{const c=e.target.closest('.kpi,.pc');if(c)c.style.transform=''});
 // Firebase Console > Project settings > Your apps (Web) paste your config here
 const CFG={apiKey:'AIzaSyA57QJEbp4HeIiVMoq478bPy2YdZj-YVZs',authDomain:'bhuswami-buildcon.firebaseapp.com',projectId:'bhuswami-buildcon',appId:'1:790777884758:web:28f76941250fac6044cbf7'};
 firebase.initializeApp(CFG);
@@ -70,13 +100,15 @@ function showActivity(){project=sec=edit=null;const names=[...new Set([...act.s,
  const block=(title,fn,rows)=>`<h2>${title}</h2><nav>${btn('Excel',`xl('${title}',${fn}())`)}${btn('PDF',`pdf(()=>xl('${title}',${fn}()))`)}</nav>`+table(rows.length?Object.keys(rows[0]):[],rows.map(r=>Object.values(r).map(esc)));
  $('#app').innerHTML=`<nav>${btn('Back','draw()')}${btn('Refresh','activity()')}</nav><label>User<select onchange="act.u=this.value;showActivity()"><option value="">All users</option>${names.map(n=>`<option ${n===act.u?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`+block('Login history','sessionRows',sessionRows())+block('Changes','logRows',logRows())}
 async function boot(user){
- if(!user){$('#app').innerHTML=`<form class="card" id="lg" style="max-width:360px;margin:12vh auto;display:grid;gap:12px"><h1>Bhuswami Buildcon Pvt. Ltd.</h1><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button></form>`;
-  $('#lg').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).catch(x=>alert(x.message))};return}
+ if(!user){$('#app').innerHTML=`<form class="card" id="login"><div class="logo">${LOGO}</div><h1>Bhuswami Buildcon</h1><small style="color:var(--gold);font-weight:600">Pvt. Ltd. &middot; Project Management</small><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Login</button><button type="button" id="fp" style="background:none;box-shadow:none;color:var(--mut)">Forgot password?</button></form>`;
+  $('#fp').onclick=()=>resetPw($('#em').value);
+  $('#login').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).catch(x=>alert(x.message))};return}
  try{me=(await db.collection('users').doc(user.uid).get()).data()}catch(x){return alert(x.message)}
  if(!me){alert('This user has not been given access yet.');return auth.signOut()}
  me.perms=me.perms||{};startSession();project=sec=edit=null;D.projects=PROJECTS;draw();
 }
 async function load(){
+ D.docs=allow('customers')?(await db.collection('docs').where('project_id','==',project.id).get()).docs.map(d=>d.data()).sort((a,b)=>a.id-b.id):[];
  for(const t of ['customers','payments','stock']){
   const need=t==='stock'?allow('stock'):allow('customers')||allow('payments');
   D[t]=need?(await db.collection(t).where('project_id','==',project.id).get()).docs.map(d=>d.data()).sort((a,b)=>a.id-b.id):[];
@@ -90,23 +122,23 @@ function field([k,l,t='text',req=1],v){
  if(!v&&t==='date')v=new Date().toLocaleDateString('en-CA');
  return `<label>${l}${o?`<select name="${k}" ${r}><option value="">Select</option>${o.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" step="any" ${t==='number'?'min="0"':''} value="${esc(v)}" ${r}>`}</label>`;
 }
-const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||'<tr><td>No entries yet.</td></tr>'}</table></div>`;
+const table=(h,rows)=>`<div class="card scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length||1}" style="text-align:center;padding:34px;color:var(--mut)">📭 No entries yet.</td></tr>`}</table></div>`;
 const btn=(t,f,on)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
-const kpis=a=>`<div class="grid">${a.map(([l,v])=>`<div class="kpi">${l}<b>${v}</b></div>`).join('')}</div>`;
+const kpis=a=>`<div class="grid">${a.map(([l,v],i)=>`<div class="kpi k${i%4}"><i>${ICONS[i%4]}</i><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
 function group(a,key,val){const g={};a.forEach(x=>g[key(x)]=(g[key(x)]||0)+Number(val(x)));return g}
-function chart(title,g,type='bar'){charts.push([g,type,title]);return `<div class="card">${title}<canvas id="ch${charts.length-1}"></canvas></div>`}
+function chart(title,g,type='bar'){charts.push([g,type,title]);return `<div class="card"><h3>${title}</h3><canvas id="ch${charts.length-1}"></canvas></div>`}
 
 function draw(){
- charts=[];let h=`<h1>Bhuswami Buildcon Pvt. Ltd.</h1><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()')+btn('Activity','activity()'):''}${btn('Logout','out()')}</nav>`;
- if(!project)h+=`<div class="grid">${D.projects.map(p=>`<button class="kpi" onclick="pick(${p.id})"><b>${esc(p.name)}</b></button>`).join('')}</div>`;
+ charts=[];let h=`<header class="top"><div class="brand"><div class="logo">${LOGO}</div><div><b>Bhuswami Buildcon</b><small>Pvt. Ltd.</small></div></div><span class="chip">${esc(me.email)}</span><nav>${btn('Projects','go()')}${me.role==='admin'?btn('Users','users()')+btn('Activity','activity()')+btn('Backup','backup()'):''}${btn('Logout','out()')}</nav></header>`;
+ if(!project)h+=`<h2>Select a project</h2><div class="grid">${D.projects.map(p=>`<button class="pc" onclick="pick(${p.id})"><span class="ic">${['🏙️','🏘️','🏢','🏗️'][p.id%4]}</span><span class="n">0${p.id}</span><b>${esc(p.name)}</b><small>Open project →</small></button>`).join('')}</div>`;
  else{
   h+=`<h2>${esc(project.name)}</h2><nav>${[['customers','Customers'],['payments',"Customer's Payment"],['stock','Stocks']].filter(s=>allow(s[0])).map(s=>btn(s[1],`open_('${s[0]}')`,sec===s[0])).join('')}</nav>`;
-  if(sec){const tabs=sec==='stock'?[['add','Stock in'],['out','Stock out'],['dash','Dashboard']]:[['add','Add'],['dash','Dashboard']];
-   h+=`<nav>${tabs.map(t=>btn(t[1],`tb('${t[0]}')`,tab===t[0])).join('')}</nav>`+(tab==='dash'?dash():entry())}
+  if(sec){const tabs=sec==='stock'?[['add','Stock in'],['out','Stock out'],['dash','Dashboard']]:sec==='customers'?[['add','Add'],['docs','Documents'],['dash','Dashboard']]:[['add','Add'],['dash','Dashboard']];
+   h+=`<nav class="sub">${tabs.map(t=>btn(t[1],`tb('${t[0]}')`,tab===t[0])).join('')}</nav>`+(tab==='dash'?dash():tab==='docs'?docsView():entry())}
  }
  $('#app').innerHTML=h;
- charts.forEach(([g,type],i)=>new Chart($('#ch'+i),{type,data:{labels:Object.keys(g),datasets:[{data:Object.values(g),backgroundColor:['#f0b94b','#4d82f0','#4fd1c5','#e8718d','#a78bfa','#86c96b','#94a3b8','#fb923c']}]},options:{color:'#eaf0ff',plugins:{legend:{display:type!=='bar'}}}}));
- const f=$('#f');if(f)f.onsubmit=save;
+ charts.forEach(([g,type],i)=>new Chart($('#ch'+i),{type,data:{labels:Object.keys(g),datasets:[{data:Object.values(g),backgroundColor:['#f6c453','#5b8def','#2dd4bf','#f472b6','#a78bfa','#86efac','#94a3b8','#fb923c'],borderRadius:type==='bar'?8:0,borderWidth:type==='bar'?0:2,borderColor:'#0a1a44'}]},options:{color:'#eaf0ff',plugins:{legend:{display:type!=='bar'}}}}));
+ const f=$('#f');if(f)f.onsubmit=save;const df=$('#df');if(df)df.onsubmit=upload;
 }
 function entry(){
  const k=kind(),row=edit||{};
@@ -149,11 +181,47 @@ async function save(e){
 async function users(){
  const data=(await db.collection('users').get()).docs.map(d=>({id:d.id,...d.data()}));
  $('#app').innerHTML=`<nav>${btn('Back','draw()')}</nav><form class="card grid" id="nu"><input name="email" type="email" placeholder="New user email" required><input name="password" type="password" minlength="8" placeholder="Password (8+)" required><div><button>Create user</button></div></form>`+
- data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b data-u="${u.id}">${esc(u.email)}</b><div>${btn('Delete user',`delUser('${u.id}')`)}</div>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['add','View and add'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
+ data.filter(u=>u.role!=='admin').map(u=>`<div class="card grid"><b data-u="${u.id}">${esc(u.email)}</b><div>${btn('Delete user',`delUser('${u.id}')`)}${btn('Send password reset',`resetPw('${esc(u.email)}')`)}</div>${['customers','payments','stock'].map(s=>`<label>${s}<select onchange="perm('${u.id}','${s}',this.value)">${[['','No access'],['view','View only'],['add','View and add'],['edit','View, add and edit']].map(([v,l])=>`<option value="${v}" ${((u.perms||{})[s]||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`).join('');
  $('#nu').onsubmit=async e=>{e.preventDefault();const {email,password}=Object.fromEntries(new FormData(e.target));
   const tmp=firebase.apps.find(a=>a.name==='tmp')||firebase.initializeApp(CFG,'tmp');
   try{await tmp.auth().setPersistence('none');const c=await tmp.auth().createUserWithEmailAndPassword(email,password);await db.collection('users').doc(c.user.uid).set({email,role:'user',perms:{}});await tmp.auth().signOut();log('Added','users',email);users()}catch(x){alert(x.message)}};
 }
+function resetPw(email){if(!email)return alert('Enter the email first.');auth.sendPasswordResetEmail(email).then(()=>alert('Password reset email sent to '+email+'. Please check the inbox and spam folder.')).catch(x=>alert(x.message))}
+const MAXKB=650;
+function readURL(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not read the file.'));r.readAsDataURL(f)})}
+async function prep(f){
+ if(f.type==='application/pdf'){if(f.size>MAXKB*1024)throw new Error('This PDF is larger than '+MAXKB+' KB. Please compress it and try again.');return readURL(f)}
+ if(!f.type.startsWith('image/'))throw new Error('Only images and PDF files are allowed.');
+ const img=new Image();img.src=await readURL(f);await img.decode();
+ for(let max=1600;max>=500;max-=300){const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  for(let q=.8;q>=.4;q-=.1){const d=c.toDataURL('image/jpeg',q);if(d.length*.75<=MAXKB*1024)return d}}
+ throw new Error('Image is too large even after compression.')}
+function docsView(){
+ const rows=D.docs.map(d=>[d.id,esc(cust(d.customer_id).name),esc(d.label),esc(d.name),Math.round(d.size/1024)+' KB',d.date,btn('Download',`viewDoc(${d.id})`)+(me.role==='admin'?btn('Delete',`delDoc(${d.id})`):'')]);
+ return (allow('customers',1)?`<form id="df" class="card grid">${field(['customer_id','Customer','cust'])}${field(['label','Document type',['Agreement','ID proof','Other']])}<label>File (image or PDF, up to ${MAXKB} KB)<input type="file" name="file" accept="image/*,application/pdf" required></label><div><button>Upload</button></div></form>`:'')+table(['No','Customer','Type','File','Size','Date',''],rows)}
+async function upload(e){e.preventDefault();const fd=new FormData(e.target),f=fd.get('file');let data;
+ try{data=await prep(f)}catch(x){return alert(x.message)}
+ const meta={project_id:project.id,customer_id:Number(fd.get('customer_id')),label:fd.get('label'),name:f.name,size:Math.round(data.length*.75),date:new Date().toLocaleDateString('en-CA')};let id;
+ try{const n=db.collection('counters').doc('docs');await db.runTransaction(async t=>{const c=await t.get(n);id=(c.exists?c.data().n:0)+1;t.set(n,{n:id});t.set(db.collection('docs').doc(String(id)),{...meta,id});t.set(db.collection('docfiles').doc(String(id)),{data})})}catch(x){return alert(x.message)}
+ log('Added','documents',info({...meta,id}));await load();draw()}
+async function viewDoc(id){try{const d=(await db.collection('docfiles').doc(String(id)).get()).data(),m=D.docs.find(x=>x.id===id),b=await (await fetch(d.data)).blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m.name;a.click()}catch(x){alert(x.message)}}
+async function delDoc(id){if(!confirm('Delete this document?'))return;const m=D.docs.find(x=>x.id===id);try{const b=db.batch();b.delete(db.collection('docs').doc(String(id)));b.delete(db.collection('docfiles').doc(String(id)));await b.commit();log('Deleted','documents',info(m))}catch(x){return alert(x.message)}await load();draw()}
+async function backup(){const note=document.createElement('div');note.className='card';note.textContent='Preparing backup, please wait. This may take a minute if there are many documents.';$('#app').prepend(note);try{
+ const all=async t=>(await db.collection(t).get()).docs.map(d=>({...d.data(),_id:d.id})),pn=id=>(PROJECTS.find(p=>p.id===id)||{}).name||'';
+ const [c,p,st,u,dm]=await Promise.all(['customers','payments','stock','users','docs'].map(all)),cm=Object.fromEntries(c.map(x=>[x.id,x])),wb=XLSX.utils.book_new();
+ const sheet=(n,r)=>{if(r.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n)};
+ sheet('Customers',c.map(x=>({ID:x.id,Project:pn(x.project_id),Name:x.name,Phone:x.phone||'',Address:x.address||'',Block:x.block||'','Flat no':x.flat_no,'Rate per sqft':x.rate,'S.B. area':x.area,'Parking amount':x.parking_amount||0,'Total flat value':x.total_value,'Agreement value':x.agreement_value,'Previously received':x.opening_received||0,'Total received':Number(x.opening_received||0)+sum(p.filter(y=>y.customer_id===x.id),'amount')})));
+ sheet('Payments',p.map(x=>{const q=cm[x.customer_id]||{};return{'Receipt no':x.id,Project:pn(x.project_id),Name:q.name||'',Block:q.block||'','Flat no':q.flat_no||'',Date:x.date,Amount:x.amount,Mode:x.mode,Bank:x.bank||'','Ref no':x.ref_no||'','Received by':x.receiver}}));
+ for(const t of ['in','out'])sheet('Stock '+t,st.filter(x=>x.type===t).map(x=>({ID:x.id,Project:pn(x.project_id),Date:x.date,Item:x.name,From:x.supplier||'',Category:x.category||'',Price:x.price||0,Quantity:x.qty,Freight:x.bhada||0,Total:x.total||0,'Used at':x.used_at||''})));
+ sheet('Users',u.map(x=>({Email:x.email,Role:x.role,Access:JSON.stringify(x.perms||{})})));
+ const safe=v=>String(v||'').replace(/[\\/:*?"<>|]/g,'_').trim()||'-',zip=new JSZip();
+ sheet('Documents',dm.map(x=>({ID:x.id,Project:pn(x.project_id),Customer:(cm[x.customer_id]||{}).name||'',Type:x.label,'File name':x.name,Date:x.date})));
+ zip.file('Data.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+ let n=0;for(const x of dm){const f=(await db.collection('docfiles').doc(String(x.id)).get()).data();if(!f)continue;
+  const m=f.data.match(/^data:([^;]+);base64,(.*)$/),ext=m[1]==='application/pdf'?'.pdf':'.jpg',base=safe(x.name).replace(/\.[^.]*$/,'');
+  zip.file('Documents/'+safe(pn(x.project_id))+'/'+safe((cm[x.customer_id]||{}).name)+'/'+safe(x.label)+'_'+x.id+'_'+base+ext,m[2],{base64:true});n++}
+ const blob=await zip.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Bhuswami Backup '+new Date().toLocaleDateString('en-CA')+'.zip';a.click();
+ log('Backup','all','Data and '+n+' documents downloaded')}catch(x){alert(x.message)}finally{note.remove()}}
 function delUser(id){if(!confirm('Delete this user? They will lose all access.'))return;const em=document.querySelector(`[data-u="${id}"]`)?.textContent||id;db.collection('users').doc(id).delete().then(()=>{log('Deleted','users',em);users()}).catch(x=>alert(x.message))}
 function perm(id,s,v){db.collection('users').doc(id).update({['perms.'+s]:v}).then(()=>log('Edited','users',(document.querySelector(`[data-u="${id}"]`)?.textContent||id)+' '+s+': '+(v||'no access'))).catch(x=>alert(x.message))}
 const go=()=>{project=sec=edit=null;draw()};
